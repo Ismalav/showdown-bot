@@ -1,0 +1,9 @@
+# Self-contained IAASUKA runtime dependencies (Python 3.13 compatible)
+flask>=3.0.0
+flask-cors>=4.0.0
+poke-env>=0.13.0
+stable-baselines3>=2.7.0
+gymnasium>=1.2.0
+tensorboard>=2.20.0
+tqdm>=4.67.0
+torch>=2.11.0

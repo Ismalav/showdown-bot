@@ -1,0 +1,356 @@
+{
+  "sessions": [
+    {
+      "date": "2026-03-24 15:37",
+      "battles": 500,
+      "wins": 228,
+      "wr": 45.6,
+      "level": 27,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-24 15:38",
+      "battles": 1000,
+      "wins": 431,
+      "wr": 43.1,
+      "level": 29,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-24 15:38",
+      "battles": 1500,
+      "wins": 624,
+      "wr": 41.6,
+      "level": 26,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-24 15:39",
+      "battles": 2000,
+      "wins": 812,
+      "wr": 40.6,
+      "level": 26,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-24 15:39",
+      "battles": 2500,
+      "wins": 985,
+      "wr": 39.4,
+      "level": 26,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-24 15:40",
+      "battles": 3000,
+      "wins": 1165,
+      "wr": 38.8,
+      "level": 27,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-24 15:51",
+      "battles": 3500,
+      "wins": 1362,
+      "wr": 38.9,
+      "level": 27,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-24 15:54",
+      "battles": 4000,
+      "wins": 1559,
+      "wr": 39.0,
+      "level": 27,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-24 15:54",
+      "battles": 4500,
+      "wins": 1726,
+      "wr": 38.4,
+      "level": 25,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-24 15:57",
+      "battles": 5000,
+      "wins": 1892,
+      "wr": 37.8,
+      "level": 26,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-24 15:58",
+      "battles": 5500,
+      "wins": 2077,
+      "wr": 37.8,
+      "level": 26,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-25 11:37",
+      "battles": 500,
+      "wins": 235,
+      "wr": 47.0,
+      "level": 28,
+      "phase": 2
+    },
+    {
+      "date": "2026-03-25 11:38",
+      "battles": 1000,
+      "wins": 398,
+      "wr": 39.8,
+      "level": 46,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:39",
+      "battles": 1500,
+      "wins": 543,
+      "wr": 36.2,
+      "level": 46,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:39",
+      "battles": 2000,
+      "wins": 721,
+      "wr": 36.0,
+      "level": 46,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:40",
+      "battles": 2500,
+      "wins": 870,
+      "wr": 34.8,
+      "level": 43,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:41",
+      "battles": 3000,
+      "wins": 1029,
+      "wr": 34.3,
+      "level": 45,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:42",
+      "battles": 3500,
+      "wins": 1163,
+      "wr": 33.2,
+      "level": 45,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:42",
+      "battles": 4000,
+      "wins": 1297,
+      "wr": 32.4,
+      "level": 46,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:43",
+      "battles": 4500,
+      "wins": 1447,
+      "wr": 32.2,
+      "level": 46,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:43",
+      "battles": 5000,
+      "wins": 1602,
+      "wr": 32.0,
+      "level": 46,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:46",
+      "battles": 5500,
+      "wins": 1782,
+      "wr": 32.4,
+      "level": 47,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:46",
+      "battles": 6000,
+      "wins": 1928,
+      "wr": 32.1,
+      "level": 46,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:47",
+      "battles": 6500,
+      "wins": 2056,
+      "wr": 31.6,
+      "level": 45,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:50",
+      "battles": 7000,
+      "wins": 2184,
+      "wr": 31.2,
+      "level": 45,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:50",
+      "battles": 7500,
+      "wins": 2308,
+      "wr": 30.8,
+      "level": 45,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:51",
+      "battles": 8000,
+      "wins": 2434,
+      "wr": 30.4,
+      "level": 44,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:54",
+      "battles": 8500,
+      "wins": 2528,
+      "wr": 29.7,
+      "level": 44,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:55",
+      "battles": 9000,
+      "wins": 2680,
+      "wr": 29.8,
+      "level": 45,
+      "phase": 3
+    },
+    {
+      "date": "2026-03-25 11:55",
+      "battles": 9500,
+      "wins": 2816,
+      "wr": 29.6,
+      "level": 44,
+      "phase": 3
+    },
+    {
+      "_run_date": "2026-03-30 11:12",
+      "date": "2026-03-30 11:12",
+      "battles": 1,
+      "wins": 1,
+      "losses": 0,
+      "bot_ff": 0,
+      "opponent_ff": 0,
+      "wr": 100.0,
+      "level": 100,
+      "source": "online_runner_v2"
+    },
+    {
+      "_run_date": "2026-03-30 11:18",
+      "date": "2026-03-30 11:18",
+      "battles": 5,
+      "wins": 1,
+      "losses": 4,
+      "bot_ff": 0,
+      "opponent_ff": 0,
+      "wr": 20.0,
+      "level": 20,
+      "source": "online_runner_v2"
+    },
+    {
+      "_run_date": "2026-03-30 11:41",
+      "date": "2026-03-30 11:41",
+      "battles": 5,
+      "wins": 2,
+      "losses": 3,
+      "bot_ff": 0,
+      "opponent_ff": 0,
+      "wr": 40.0,
+      "level": 40,
+      "source": "online_runner_v2"
+    },
+    {
+      "_run_date": "2026-03-30 12:49",
+      "date": "2026-03-30 12:49",
+      "battles": 5,
+      "wins": 2,
+      "losses": 3,
+      "bot_ff": 0,
+      "opponent_ff": 0,
+      "wr": 40.0,
+      "level": 40,
+      "source": "online_runner_v2"
+    },
+    {
+      "_run_date": "2026-03-30 14:07",
+      "date": "2026-03-30 14:07",
+      "battles": 0,
+      "wins": 0,
+      "losses": 0,
+      "bot_ff": 0,
+      "opponent_ff": 0,
+      "wr": 0.0,
+      "level": 40,
+      "source": "online_runner_v2"
+    },
+    {
+      "_run_date": "2026-03-30 14:25",
+      "date": "2026-03-30 14:25",
+      "battles": 1,
+      "wins": 0,
+      "losses": 1,
+      "bot_ff": 0,
+      "opponent_ff": 0,
+      "wr": 0.0,
+      "level": 0,
+      "source": "online_runner_v2"
+    },
+    {
+      "_run_date": "2026-04-06 01:15",
+      "date": "2026-04-06 01:15",
+      "battles": 0,
+      "wins": 0,
+      "losses": 0,
+      "bot_ff": 0,
+      "opponent_ff": 0,
+      "wr": 0.0,
+      "level": 0,
+      "source": "online_runner_v2"
+    },
+    {
+      "_run_date": "2026-04-06 01:18",
+      "date": "2026-04-06 01:18",
+      "battles": 1,
+      "wins": 0,
+      "losses": 1,
+      "bot_ff": 0,
+      "opponent_ff": 0,
+      "wr": 0.0,
+      "level": 0,
+      "source": "online_runner_v2"
+    }
+  ],
+  "total_battles": 16000,
+  "total_wins": 5253,
+  "by_opponent": {
+    "random": {
+      "battles": 200,
+      "wins": 164
+    },
+    "maxbasepower": {
+      "battles": 12965,
+      "wins": 4898
+    },
+    "heuristic": {
+      "battles": 2835,
+      "wins": 191
+    }
+  }
+}

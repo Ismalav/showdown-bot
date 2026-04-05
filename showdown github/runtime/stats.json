@@ -1,0 +1,32 @@
+{
+  "total_battles": 9947,
+  "total_wins": 2964,
+  "best_wr": 29.8,
+  "best_phase": 3,
+  "sessions": [
+    {
+      "date": "2026-03-09 21:17",
+      "battles": 0,
+      "wins": 0,
+      "wr": 0.0,
+      "phase": 1,
+      "level": 0
+    },
+    {
+      "date": "2026-03-09 21:17",
+      "battles": 0,
+      "wins": 0,
+      "wr": 0.0,
+      "phase": 1,
+      "level": 0
+    },
+    {
+      "date": "2026-03-25 11:56",
+      "battles": 9947,
+      "wins": 2964,
+      "wr": 29.8,
+      "phase": 3,
+      "level": 47
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "name": "iaasuka-next",
+  "version": "1.0.0",
+  "private": true,
+  "description": "IAASUKA Next - TypeScript control center for Pokemon Showdown bot",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "start:all": "cross-env AUTO_START_SERVICES=1 tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "app:open": "wait-on http://127.0.0.1:5177 && electron .",
+    "app:dev": "concurrently -k \"npm run start:all\" \"wait-on http://127.0.0.1:5177 && electron .\"",
+    "app:build": "electron-builder --mac",
+    "app:build:win": "electron-builder --win",
+    "app:build:win:portable": "electron-builder --win portable",
+    "app:build:all": "electron-builder --mac --win"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.22",
+    "@types/node": "^22.13.14",
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "electron": "^35.1.5",
+    "electron-builder": "^24.13.3",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "wait-on": "^8.0.3"
+  },
+  "build": {
+    "appId": "com.iaasuka.next",
+    "productName": "IAASUKA Next",
+    "files": [
+      "electron/**/*",
+      "public/**/*",
+      "runtime/**/*",
+      "src/**/*",
+      "data/**/*",
+      "package.json",
+      "package-lock.json"
+    ],
+    "directories": {
+      "output": "dist-app"
+    },
+    "mac": {
+      "icon": "assets/maraiste.icns",
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.developer-tools"
+    },
+    "win": {
+      "icon": "assets/maraiste.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
