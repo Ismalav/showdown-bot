@@ -1,0 +1,15 @@
+{
+  "running": false,
+  "phase": 1,
+  "phase_name": "vs Random",
+  "total_battles": 0,
+  "total_wins": 0,
+  "wr_global": 0.0,
+  "wr_recent": 0.0,
+  "level": 0,
+  "speed": 0,
+  "last_result": "",
+  "started_at": null,
+  "checkpoint": "",
+  "stop_flag": false
+}
