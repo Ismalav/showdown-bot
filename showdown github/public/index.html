@@ -48,6 +48,7 @@
     <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-update" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="m10 9.5 4.5 2.5-4.5 2.5z" fill="currentColor"/><path d="M8 22h8"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
   </defs>
 </svg>
@@ -89,6 +90,7 @@
         <p id="page-sub"></p>
       </div>
       <div class="top-actions">
+        <button class="icon-btn stream-btn" id="stream-btn"><svg><use href="#i-tv"/></svg><span data-i18n="stream_btn">Mode stream</span></button>
         <span class="pill" id="pill-training"><i></i><span></span></span>
         <span class="pill" id="pill-online"><i></i><span></span></span>
         <div class="menu-wrap">
@@ -457,6 +459,42 @@
             </tr></thead>
             <tbody id="s-body"></tbody>
           </table></div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ MODE STREAM ═══════════════ -->
+      <section class="page" id="page-stream">
+        <div class="st-head">
+          <div class="st-brand">
+            <img src="icon.png" alt="">
+            <div><b>IAASUKA</b><span id="st-brain"></span></div>
+          </div>
+          <div class="st-live" id="st-live"><i></i><span id="st-state"></span></div>
+          <button class="btn ghost sm" id="st-exit"><svg><use href="#i-x"/></svg><span data-i18n="stream_exit">Quitter (Échap)</span></button>
+        </div>
+        <div class="st-kpis" id="st-kpis"></div>
+        <div class="progress st-progress" id="st-progress-wrap"><div id="st-progress"></div></div>
+        <div class="st-main">
+          <div class="card" id="st-chart-card">
+            <div class="card-head">
+              <div><h2 data-i18n="chart_title">Progression</h2></div>
+              <div class="legend">
+                <span><i class="sw-line"></i><span data-i18n="chart_series_wr">Victoires (100 derniers combats)</span></span>
+                <span><i class="sw-dot"></i><span data-i18n="chart_series_eval">Évaluation vs bot de référence</span></span>
+              </div>
+            </div>
+            <div class="chart-wrap tall" id="stream-chart"></div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><div><h2 data-i18n="stream_recent">Derniers combats</h2><p id="st-results-sum"></p></div></div>
+              <div class="results" id="st-results"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div><h2 data-i18n="stream_events">Événements</h2></div></div>
+              <div class="events" id="st-events"></div>
+            </div>
+          </div>
         </div>
       </section>
 
