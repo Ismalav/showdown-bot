@@ -1233,6 +1233,10 @@ function bind() {
 
   let resizeTimer;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderChart, 120); });
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderChart, 80); });
+    ['train-chart', 'stream-chart'].forEach((id) => { const el = $(id); if (el) ro.observe(el); });
+  }
 }
 
 // ── Démarrage ───────────────────────────────────────────────
