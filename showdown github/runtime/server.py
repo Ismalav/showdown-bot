@@ -29,6 +29,8 @@ BOT_STATS_FILE = DATA_DIR / "bot_stats.json"
 TEAMS_FILE = DATA_DIR / "teams.json"
 STOP_TRAINING_FILE = DATA_DIR / "stop_training.flag"
 V3_BEST = "iaasuka_v3_best.pt"
+V3_BSS_BEST = "iaasuka_v3_bss_best.pt"
+V3_BESTS = {V3_BEST, V3_BSS_BEST}
 ICON_FILE  = BASE_DIR.parent / "assets" / "maraiste.png"
 MODELS_DIR.mkdir(exist_ok=True)
 CHECKPOINT_RE = re.compile(r"_(?P<battles>\d+)combats_(?P<wr>\d+(?:\.\d+)?)wr\.pt$", re.IGNORECASE)
@@ -500,7 +502,7 @@ def checkpoint_info_from_path(path):
     wr = parsed["wr"]
     meta = read_brain_meta(p) if p.name.startswith("iaasuka_v3_") else None
     if meta:
-        wr = meta.get("best_wr") if p.name == V3_BEST else meta.get("last_eval_wr", meta.get("best_wr"))
+        wr = meta.get("best_wr") if p.name in V3_BESTS else meta.get("last_eval_wr", meta.get("best_wr"))
         parsed["battles"] = meta.get("battles")
     return {
         "name": p.name,
@@ -511,7 +513,8 @@ def checkpoint_info_from_path(path):
         "wr": wr,
         "level": estimate_bot_level(wr),
         "level_source": "checkpoint_name" if wr is not None else None,
-        "is_final": "FINAL" in p.name or p.name == V3_BEST,
+        "is_final": "FINAL" in p.name or p.name in V3_BESTS,
+        "format": (meta or {}).get("format"),
         "is_v3": p.name.startswith("iaasuka_v3_"),
         "wr_source": "eval_vs_heuristique" if meta else "nom_du_fichier",
         "is_auto": False,
@@ -848,6 +851,8 @@ def online_start():
                 upsert_team(store, saved_team_key, team, team_id="default", name=f"Preset {saved_team_key.upper()}", set_default=True)
                 save_team_store(store)
     checkpoint = data.get("checkpoint", "auto")
+    if (checkpoint in ("auto", "", None)) and "bss" in fmt and (MODELS_DIR / V3_BSS_BEST).exists():
+        checkpoint = V3_BSS_BEST  # cerveau specialise BSS
     model = resolve_checkpoint(checkpoint, get_checkpoints())
     if not model: return jsonify({"error": "Aucun modele .pt disponible"}), 400
     runner_cfg = {

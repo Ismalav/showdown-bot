@@ -197,6 +197,8 @@ function brainLabel(cp) {
   if (!cp) return t('brain_none');
   const map = { 'iaasuka_v3_best.pt': 'brain_best', 'iaasuka_v3_latest.pt': 'brain_latest', 'iaasuka_v3_online.pt': 'brain_online' };
   if (map[cp.name]) return t(map[cp.name]);
+  const bss = String(cp.name || '').replace('_bss_', '_');
+  if (bss !== cp.name && map[bss]) return `${t(map[bss])} · ${t('brain_bss')}`;
   if (cp.source === 'training') return t('brain_training');
   return String(cp.name || '').replace(/\.pt$/, '');
 }
@@ -328,6 +330,7 @@ function renderStatus(st) {
   $('btn-train-stop').disabled = !tr || stopping;
   $('t-battles').disabled = tr;
   $('t-eval').disabled = tr;
+  $('t-format').disabled = tr;
   const battles = st.battles || 0, target = st.target || 0;
   $('k-battles').textContent = nf(battles);
   $('k-progress').style.width = target ? `${Math.min(100, battles / target * 100)}%` : '0%';
@@ -379,10 +382,12 @@ async function startTraining() {
   const battles = parseInt($('t-battles').value, 10);
   if (!Number.isFinite(battles) || battles < 100) { toast(t('err_battles'), 'bad'); return; }
   $('btn-train-start').disabled = true;
-  const r = await post('/start_training', { battles, checkpoint: parseInt($('t-eval').value, 10) });
+  const format = $('t-format').value;
+  const r = await post('/start_training', { battles, checkpoint: parseInt($('t-eval').value, 10), format });
   if (r.error) { toast(r.error, 'bad'); $('btn-train-start').disabled = false; return; }
   store.set('trainBattles', battles);
   store.set('trainEval', $('t-eval').value);
+  store.set('trainFormat', format);
   S.trainTotal = 0;
   $('train-term').innerHTML = '';
   S.history = { points: [], evals: [] };
@@ -529,6 +534,10 @@ function drawChart(wrapId) {
 // ── Formats ─────────────────────────────────────────────────
 const CUSTOM = '__custom__';
 const FORMAT_GROUPS = [
+  ['fmt_group_champions', [
+    ['gen9championsbssregmd', '[Champions] BSS Reg M-D'], ['gen9championsou', '[Champions] OU'],
+    ['gen9championsvgc2026regmd', '[Champions] VGC 2026 Reg M-D'],
+  ]],
   ['fmt_group_gen9', [
     ['gen9randombattle', 'Gen 9 Random Battle'], ['gen9randomdoublesbattle', 'Gen 9 Random Doubles Battle'],
     ['gen9ou', 'Gen 9 OU'], ['gen9ubers', 'Gen 9 Ubers'], ['gen9uu', 'Gen 9 UU'], ['gen9ru', 'Gen 9 RU'],
@@ -1154,6 +1163,10 @@ function bind() {
   // Entraînement
   $('t-battles').value = store.get('trainBattles', 20000);
   $('t-eval').value = store.get('trainEval', '5000');
+  $('t-format').value = store.get('trainFormat', 'gen9randombattle');
+  const fmtHint = () => { $('t-format-hint').hidden = !$('t-format').value.includes('bss'); };
+  $('t-format').addEventListener('change', fmtHint);
+  fmtHint();
   $('btn-train-start').addEventListener('click', startTraining);
   $('btn-train-stop').addEventListener('click', stopTraining);
   $('log-filter').addEventListener('click', (e) => {

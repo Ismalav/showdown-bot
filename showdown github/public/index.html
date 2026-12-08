@@ -151,6 +151,14 @@
               <div><h2 data-i18n="train_title">Entraîner l'IA</h2><p data-i18n="train_desc">L'IA joue des milliers de combats contre des bots sur un serveur local et apprend de ses résultats.</p></div>
             </div>
             <div class="form">
+              <div class="field">
+                <label for="t-format" data-i18n="train_format">Format</label>
+                <select class="select" id="t-format">
+                  <option value="gen9randombattle">Gen 9 Random Battle</option>
+                  <option value="gen9championsbssregmd">[Champions] BSS Reg M-D</option>
+                </select>
+                <span class="hint" id="t-format-hint" data-i18n="train_format_hint" hidden>BSS</span>
+              </div>
               <div class="row">
                 <div class="field">
                   <label for="t-battles" data-i18n="train_battles">Nombre de combats</label>

@@ -105,7 +105,7 @@ async def play(cfg):
         model, meta = load_brain(model_path)
         optimizer = torch.optim.Adam(model.parameters(), lr=V3_ONLINE_LR)
         # Le cerveau "best" n'est jamais modifie en ligne : on apprend dans une copie.
-        final_path = model_path.parent / "iaasuka_v3_online.pt"
+        final_path = model_path.parent / ("iaasuka_v3_bss_online.pt" if "_bss_" in model_path.name else "iaasuka_v3_online.pt")
         policy = None
     else:
         final_path = model_path.parent / "iaasuka_online_FINAL.pt"

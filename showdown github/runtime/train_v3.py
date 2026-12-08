@@ -32,8 +32,9 @@ sys.path.insert(0, str(BASE_DIR))
 
 from ai.model import ActorCritic, load_brain, save_brain  # noqa: E402
 from ai.player import NeuralPlayer  # noqa: E402
+from ai.bots import PreviewHeuristic, PreviewMaxBasePower, PreviewRandom  # noqa: E402
+from ai.teams import pool_for  # noqa: E402
 from ai.ppo import imitation_update, ppo_update  # noqa: E402
-from poke_env.player.baselines import MaxBasePowerPlayer, RandomPlayer, SimpleHeuristicsPlayer  # noqa: E402
 from poke_env.ps_client.account_configuration import AccountConfiguration  # noqa: E402
 from poke_env.ps_client.server_configuration import LocalhostServerConfiguration, ServerConfiguration  # noqa: E402
 
@@ -42,6 +43,23 @@ MODELS_DIR = DATA_DIR / "models"
 STOP_FILE = DATA_DIR / "stop_training.flag"
 BEST = MODELS_DIR / "iaasuka_v3_best.pt"
 LATEST = MODELS_DIR / "iaasuka_v3_latest.pt"
+
+
+def brain_prefix(fmt):
+    """Random Battle garde ses noms historiques ; les autres formats ont leurs propres cerveaux."""
+    if fmt == "gen9randombattle":
+        return "iaasuka_v3"
+    return "iaasuka_v3_bss" if "bss" in fmt else f"iaasuka_v3_{fmt}"
+
+
+def keep_awake():
+    """Empeche la mise en veille de Windows tant que l'entrainement tourne (rien a restaurer)."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)  # CONTINUOUS | SYSTEM_REQUIRED
+        except Exception:
+            pass
 
 PHASE_NAMES = {1: "Imitation", 2: "Renforcement"}
 LR = 2.5e-4          # imitation
@@ -69,14 +87,26 @@ class Trainer:
         self.fmt = fmt
         self.conc = concurrency
         MODELS_DIR.mkdir(parents=True, exist_ok=True)
+        global BEST, LATEST
+        prefix = brain_prefix(fmt)
+        BEST = MODELS_DIR / f"{prefix}_best.pt"
+        LATEST = MODELS_DIR / f"{prefix}_latest.pt"
+        team = pool_for(fmt)
         common = dict(battle_format=fmt, server_configuration=server_config(), log_level=40,
-                      max_concurrent_battles=concurrency)
+                      max_concurrent_battles=concurrency, team=team)
 
         self.meta = {"battles": 0, "best_wr": 0.0, "phase": 1, "imitation_done": 0}
         resume = os.environ.get("IAASUKA_RESUME", "latest")
         order = [BEST, LATEST] if resume == "best" else [LATEST, BEST]
         source = next((p for p in order if p.exists()), None)
-        if source:
+        seed = MODELS_DIR / "iaasuka_v3_best.pt"
+        if source is None and prefix != "iaasuka_v3" and seed.exists():
+            # Nouveau format : on part du meilleur cerveau Random Battle (il sait deja jouer),
+            # mais son record ne compte pas pour ce format.
+            self.model, _ = load_brain(seed)
+            self.meta.update({"imitation_done": 0, "phase": 1, "battles": 0, "best_wr": 0.0})
+            log(f"Cerveau de depart : {seed.name} (format {fmt})")
+        elif source:
             self.model, meta = load_brain(source)
             self.meta.update(meta or {})
             log(f"Cerveau charge : {source.name}")
@@ -90,12 +120,12 @@ class Trainer:
         if BEST.exists():
             self.snapshot, _ = load_brain(BEST)
         self.opponents = {
-            "Heuristique": SimpleHeuristicsPlayer(account_configuration=AccountConfiguration(tag("Heu"), None), **common),
-            "MaxBasePower": MaxBasePowerPlayer(account_configuration=AccountConfiguration(tag("Max"), None), **common),
-            "Random": RandomPlayer(account_configuration=AccountConfiguration(tag("Rnd"), None), **common),
+            "Heuristique": PreviewHeuristic(account_configuration=AccountConfiguration(tag("Heu"), None), **common),
+            "MaxBasePower": PreviewMaxBasePower(account_configuration=AccountConfiguration(tag("Max"), None), **common),
+            "Random": PreviewRandom(account_configuration=AccountConfiguration(tag("Rnd"), None), **common),
             "Self-play": NeuralPlayer(self.snapshot, account_configuration=AccountConfiguration(tag("Snp"), None), mode="sample", **common),
         }
-        self.eval_opp = SimpleHeuristicsPlayer(account_configuration=AccountConfiguration(tag("Eva"), None), **common)
+        self.eval_opp = PreviewHeuristic(account_configuration=AccountConfiguration(tag("Eva"), None), **common)
         self.evaluator = NeuralPlayer(self.model, account_configuration=AccountConfiguration(tag("Evl"), None), mode="greedy", **common)
 
         self.total = 0
@@ -261,6 +291,7 @@ def main():
         STOP_FILE.unlink()
     except OSError:
         pass
+    keep_awake()
 
     async def go():
         global _trainer

@@ -11,7 +11,8 @@ from poke_env.player.player import Player
 from poke_env.player.baselines import SimpleHeuristicsPlayer
 from poke_env.player.battle_order import DefaultBattleOrder
 
-from .features import action_mask, action_to_order, embed, order_to_action
+from .features import action_mask, action_to_order, embed, my_mons, opp_team_size, order_to_action
+from .teampreview import choose_team
 
 # Recompense : PV et KO a chaque tour, gros bonus a la victoire.
 HP_VALUE = 0.5
@@ -20,10 +21,11 @@ VICTORY_VALUE = 5.0
 
 
 def battle_score(battle):
-    my_hp = sum((m.current_hp_fraction or 0) for m in battle.team.values())
+    mine = my_mons(battle)
+    my_hp = sum((m.current_hp_fraction or 0) for m in mine)
     opp_hp = sum((m.current_hp_fraction or 0) for m in battle.opponent_team.values())
-    opp_hp += max(0, 6 - len(battle.opponent_team))
-    my_ko = sum(1 for m in battle.team.values() if m.fainted)
+    opp_hp += max(0, opp_team_size(battle) - len(battle.opponent_team))
+    my_ko = sum(1 for m in mine if m.fainted)
     opp_ko = sum(1 for m in battle.opponent_team.values() if m.fainted)
     score = HP_VALUE * (my_hp - opp_hp) + FAINT_VALUE * (opp_ko - my_ko)
     if battle.finished:
@@ -36,6 +38,13 @@ class _Teacher(SimpleHeuristicsPlayer):
 
     def __init__(self):
         super().__init__(start_listening=False)
+
+    def choose_move(self, battle):
+        order = super().choose_move(battle)
+        # En Champions, la mega-evolution est presque toujours le bon choix.
+        if getattr(battle, "can_mega_evolve", False) and getattr(order, "order", None) is not None                 and not hasattr(order.order, "species"):
+            order.mega = True
+        return order
 
 
 class NeuralPlayer(Player):
@@ -61,6 +70,9 @@ class NeuralPlayer(Player):
             self.record_teacher = record_teacher
         if (mode == "imitate" or self.record_teacher) and self._teacher is None:
             self._teacher = _Teacher()
+
+    def teampreview(self, battle):
+        return choose_team(battle, explore=(self.mode != "greedy"))
 
     def pop_episodes(self):
         eps, self.finished_episodes = self.finished_episodes, []
