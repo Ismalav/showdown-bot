@@ -164,3 +164,28 @@ def test_shipped_brain_loads():
     if path.exists():
         model, meta = load_brain(path)
         assert meta.get("best_wr", 0) > 15  # bien meilleur que l'ancienne IA (15 % mesures)
+
+
+def test_mega_is_forced_when_available():
+    b = fake_battle(mon("garchomp"), mon("heatran"), ["earthquake", "dragonclaw"], [mon("rotomwash")], can_tera=False)
+    b.can_mega_evolve = True
+    mask = F.action_mask(b)
+    assert not mask[0:2].any() and mask[4:6].all() and mask[8]
+
+
+def test_teampreview_picks_three_of_six():
+    from ai.teampreview import choose_team
+    team = [mon(s) for s in ("garchomp", "heatran", "rotomwash", "corviknight", "primarina", "gholdengo")]
+    b = SimpleNamespace(team={f"p1: {m.species}": m for m in team},
+                        teampreview_opponent_team=[mon("dragonite"), mon("kingambit"), mon("hippowdon")],
+                        max_team_size=3)
+    order = choose_team(b).split()[1]
+    assert sorted(order) == list("123456")
+    assert sum(1 for m in team if getattr(m, "_selected_in_teampreview", False)) == 3
+
+
+def test_bss_team_pool_is_available():
+    from ai.teams import pool_for
+    assert pool_for("gen9randombattle") is None
+    team = pool_for("gen9championsbssregmd").yield_team()
+    assert team.count("]") == 5

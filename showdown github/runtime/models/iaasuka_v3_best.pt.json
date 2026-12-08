@@ -1,11 +1,11 @@
 {
   "arch": "iaasuka-v3",
-  "battles": 29568,
-  "best_wr": 52.0,
+  "battles": 65408,
+  "best_wr": 57.5,
   "phase": 2,
   "imitation_done": 4096,
-  "last_eval_wr": 52.0,
+  "last_eval_wr": 57.5,
   "format": "gen9randombattle",
-  "saved_at": "2026-12-08T02:21:05",
-  "ppo_battles": 25600
+  "saved_at": "2026-12-08T02:50:03",
+  "ppo_battles": 61440
 }

@@ -2,7 +2,7 @@
 
 Actions (13) :
   0-3   attaque i
-  4-7   attaque i + teracristal
+  4-7   attaque i + gimmick (teracristal, ou mega-evolution en Champions)
   8-12  changer vers le remplacant i
 """
 
@@ -204,22 +204,56 @@ OBS_SIZE = (
 )
 
 
+def can_gimmick(battle):
+    """Teracristal (gen 9) ou mega-evolution (Champions) : meme emplacement d'actions."""
+    return bool(battle.can_tera or getattr(battle, "can_mega_evolve", False))
+
+
+def my_mons(battle):
+    """Pokemon reellement amenes au combat (BSS : 3 sur 6 apres l'apercu d'equipe)."""
+    req = getattr(battle, "_last_request", None) or {}
+    idents = {p.get("ident", "") for p in (req.get("side") or {}).get("pokemon", [])}
+    mons = list(battle.team.values())
+    if idents and not getattr(battle, "teampreview", False):
+        picked = [m for k, m in battle.team.items() if k in idents]
+        if picked:
+            return picked
+    return mons
+
+
+def opp_team_size(battle):
+    """Taille de l'equipe adverse au combat (6 en random, 3 en BSS)."""
+    role = getattr(battle, "player_role", None)
+    sizes = getattr(battle, "_team_size", {}) or {}
+    opp = "p2" if role == "p1" else "p1"
+    n = sizes.get(opp) or 6
+    return max(n, len(battle.opponent_team))
+
+
+def opp_used_gimmick(battle):
+    if getattr(battle, "_opponent_used_mega_evolve", False):
+        return True
+    return any(m.is_terastallized for m in battle.opponent_team.values())
+
+
 def embed(battle):
     obs = np.zeros(OBS_SIZE, dtype=np.float32)
     me = battle.active_pokemon
     opp = battle.opponent_active_pokemon
     o = 0
 
-    my_alive = sum(1 for m in battle.team.values() if not m.fainted)
+    mine = my_mons(battle)
+    n_opp = opp_team_size(battle)
+    my_alive = sum(1 for m in mine if not m.fainted)
     opp_known = len(battle.opponent_team)
     opp_fainted = sum(1 for m in battle.opponent_team.values() if m.fainted)
-    opp_alive = 6 - opp_fainted
-    my_hp = sum((m.current_hp_fraction or 0) for m in battle.team.values())
-    opp_hp = sum((m.current_hp_fraction or 0) for m in battle.opponent_team.values()) + max(0, 6 - opp_known)
+    opp_alive = n_opp - opp_fainted
+    my_hp = sum((m.current_hp_fraction or 0) for m in mine)
+    opp_hp = sum((m.current_hp_fraction or 0) for m in battle.opponent_team.values()) + max(0, n_opp - opp_known)
     obs[o:o + 6] = [
         min(1.0, battle.turn / 40.0), my_alive / 6, opp_alive / 6,
-        (my_hp - opp_hp) / 6, 1.0 if battle.can_tera else 0.0,
-        1.0 if any(m.is_terastallized for m in battle.opponent_team.values()) else 0.0,
+        (my_hp - opp_hp) / 6, 1.0 if can_gimmick(battle) else 0.0,
+        1.0 if opp_used_gimmick(battle) else 0.0,
     ]
     o += 6
 
@@ -320,8 +354,11 @@ def action_mask(battle):
     n_moves = min(4, len(battle.available_moves))
     for i in range(n_moves):
         mask[i] = True
-        if battle.can_tera:
+        if can_gimmick(battle):
             mask[4 + i] = True
+    if getattr(battle, "can_mega_evolve", False) and n_moves:
+        # Champions : on mega-evolue toujours en attaquant (attaque seule masquee).
+        mask[:n_moves] = False
     for i in range(min(5, len(battle.available_switches))):
         mask[8 + i] = True
     return mask
@@ -333,6 +370,8 @@ def action_to_order(player, battle, action):
     if action < 4 and action < len(moves):
         return player.create_order(moves[action])
     if 4 <= action < 8 and action - 4 < len(moves):
+        if getattr(battle, "can_mega_evolve", False):
+            return player.create_order(moves[action - 4], mega=True)
         return player.create_order(moves[action - 4], terastallize=bool(battle.can_tera))
     if action >= 8 and action - 8 < len(switches):
         return player.create_order(switches[action - 8])
@@ -349,7 +388,7 @@ def order_to_action(battle, order):
     is_move = not hasattr(target, "species")
     for i, m in enumerate(moves[:4]):
         if m is target or (is_move and getattr(target, "id", None) == m.id):
-            return 4 + i if getattr(order, "terastallize", False) else i
+            return 4 + i if (getattr(order, "terastallize", False) or getattr(order, "mega", False)) else i
     for i, s in enumerate(switches[:5]):
         if s is target:
             return 8 + i
