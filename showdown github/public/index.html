@@ -121,9 +121,32 @@
     <div class="content">
 
       <!-- ═══════════════ ENTRAÎNEMENT ═══════════════ -->
-      <section class="page active" id="page-training">
-        <div class="grid two stretch">
-          <div class="card">
+      <section class="page active fit" id="page-training">
+        <div class="kpis">
+          <div class="kpi">
+            <div class="label" data-i18n="kpi_battles">Combats joués</div>
+            <div class="value" id="k-battles">0</div>
+            <div class="sub" id="k-battles-sub">—</div>
+            <div class="progress"><div id="k-progress"></div></div>
+          </div>
+          <div class="kpi">
+            <div class="label" data-i18n="kpi_eval">Dernière évaluation</div>
+            <div class="value" id="k-eval">—</div>
+            <div class="sub" data-i18n="kpi_eval_sub">victoires contre le bot de référence</div>
+          </div>
+          <div class="kpi">
+            <div class="label" data-i18n="kpi_wr100">Victoires (100 derniers)</div>
+            <div class="value" id="k-wr100">—</div>
+            <div class="sub" id="k-wr-total">—</div>
+          </div>
+          <div class="kpi">
+            <div class="label" data-i18n="kpi_speed">Vitesse</div>
+            <div class="value" id="k-speed">—</div>
+            <div class="sub" id="k-elapsed">—</div>
+          </div>
+        </div>
+        <div class="grid train-layout fill">
+          <div class="card scroll-card">
             <div class="card-head">
               <div><h2 data-i18n="train_title">Entraîner l'IA</h2><p data-i18n="train_desc">L'IA joue des milliers de combats contre des bots sur un serveur local et apprend de ses résultats.</p></div>
             </div>
@@ -155,64 +178,39 @@
               </div>
             </div>
           </div>
+          <div class="stack fill-stack">
+            <div class="card grow chart-card">
+              <div class="card-head">
+                <div><h2 data-i18n="chart_title">Progression</h2><p data-i18n="chart_desc">Taux de victoire au fil des combats de la session en cours.</p></div>
+                <div class="legend">
+                  <span><i class="sw-line"></i><span data-i18n="chart_series_wr">Victoires (100 derniers combats)</span></span>
+                  <span><i class="sw-dot"></i><span data-i18n="chart_series_eval">Évaluation vs bot de référence</span></span>
+                </div>
+              </div>
+              <div class="chart-wrap" id="train-chart"></div>
+            </div>
 
-          <div class="stack">
-            <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-              <div class="kpi">
-                <div class="label" data-i18n="kpi_battles">Combats joués</div>
-                <div class="value" id="k-battles">0</div>
-                <div class="sub" id="k-battles-sub">—</div>
-                <div class="progress"><div id="k-progress"></div></div>
+            <div class="card grow">
+              <div class="card-head">
+                <div><h2 data-i18n="logs_title">Journal</h2></div>
+                <div class="tools">
+                  <div class="segmented" id="log-filter">
+                    <button class="sel" data-f="all" data-i18n="logs_all">Tout</button>
+                    <button data-f="key" data-i18n="logs_key">Important</button>
+                  </div>
+                  <button class="btn ghost sm" id="log-clear" data-i18n="clear">Effacer</button>
+                </div>
               </div>
-              <div class="kpi">
-                <div class="label" data-i18n="kpi_eval">Dernière évaluation</div>
-                <div class="value" id="k-eval">—</div>
-                <div class="sub" data-i18n="kpi_eval_sub">victoires contre le bot de référence</div>
-              </div>
-              <div class="kpi">
-                <div class="label" data-i18n="kpi_wr100">Victoires (100 derniers)</div>
-                <div class="value" id="k-wr100">—</div>
-                <div class="sub" id="k-wr-total">—</div>
-              </div>
-              <div class="kpi">
-                <div class="label" data-i18n="kpi_speed">Vitesse</div>
-                <div class="value" id="k-speed">—</div>
-                <div class="sub" id="k-elapsed">—</div>
-              </div>
+              <div class="term" id="train-term"><div class="term-empty" data-i18n="logs_empty_train">Aucune activité. Lance un entraînement pour voir les combats ici.</div></div>
             </div>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div><h2 data-i18n="chart_title">Progression</h2><p data-i18n="chart_desc">Taux de victoire au fil des combats de la session en cours.</p></div>
-            <div class="legend">
-              <span><i class="sw-line"></i><span data-i18n="chart_series_wr">Victoires (100 derniers combats)</span></span>
-              <span><i class="sw-dot"></i><span data-i18n="chart_series_eval">Évaluation vs bot de référence</span></span>
-            </div>
-          </div>
-          <div class="chart-wrap" id="train-chart"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div><h2 data-i18n="logs_title">Journal</h2></div>
-            <div class="tools">
-              <div class="segmented" id="log-filter">
-                <button class="sel" data-f="all" data-i18n="logs_all">Tout</button>
-                <button data-f="key" data-i18n="logs_key">Important</button>
-              </div>
-              <button class="btn ghost sm" id="log-clear" data-i18n="clear">Effacer</button>
-            </div>
-          </div>
-          <div class="term" id="train-term"><div class="term-empty" data-i18n="logs_empty_train">Aucune activité. Lance un entraînement pour voir les combats ici.</div></div>
         </div>
       </section>
 
       <!-- ═══════════════ EN LIGNE ═══════════════ -->
-      <section class="page" id="page-online">
-        <div class="grid two">
-          <div class="card">
+      <section class="page fit" id="page-online">
+        <div class="grid two fill">
+          <div class="card scroll-card">
             <div class="form">
               <div class="form-section">
                 <h3 data-i18n="sec_account">Compte Showdown</h3>
@@ -294,7 +292,7 @@
             </div>
           </div>
 
-          <div class="stack">
+          <div class="stack fill-stack">
             <div class="card">
               <div class="session-state" id="o-state">
                 <div class="big-dot"><svg><use href="#i-globe"/></svg></div>
@@ -313,7 +311,7 @@
               </div>
               <div class="callout warn" id="o-stop-note" style="margin-top:14px" hidden><svg><use href="#i-warn"/></svg><span data-i18n="stop_after_note">Le bot s'arrêtera à la fin du combat en cours.</span></div>
             </div>
-            <div class="card">
+            <div class="card grow">
               <div class="card-head">
                 <div><h2 data-i18n="logs_title">Journal</h2></div>
                 <div class="tools"><button class="btn sm" data-goto="battle"><svg><use href="#i-swords"/></svg><span data-i18n="watch_battle">Voir le combat</span></button></div>
@@ -325,7 +323,7 @@
       </section>
 
       <!-- ═══════════════ COMBAT EN DIRECT ═══════════════ -->
-      <section class="page" id="page-battle">
+      <section class="page fit" id="page-battle">
         <div class="card">
           <div class="card-head">
             <div><h2 id="b-title"></h2><p id="b-room"></p></div>
@@ -355,8 +353,8 @@
           </div>
           <div class="callout" id="b-result" style="margin-top:16px" hidden></div>
         </div>
-        <div class="grid two">
-          <div class="card">
+        <div class="grid two fill">
+          <div class="card grow">
             <div class="card-head"><div><h2 data-i18n="battle_log">Déroulé du combat</h2></div><span class="badge" id="b-ws"></span></div>
             <div class="term" id="battle-log"><div class="term-empty" data-i18n="battle_none">Aucun combat en cours. Lance une session en ligne : le combat s'affichera ici automatiquement.</div></div>
           </div>
@@ -374,8 +372,9 @@
       </section>
 
       <!-- ═══════════════ CERVEAUX ═══════════════ -->
-      <section class="page" id="page-brains">
+      <section class="page fit" id="page-brains">
         <div class="callout info"><svg><use href="#i-info"/></svg><span data-i18n="brains_help">Le niveau d'un cerveau v3 est son taux de victoire mesuré sur 400 combats contre le bot de référence. 50 = aussi fort que lui.</span></div>
+        <div class="scroll-area">
         <div class="brain-list" id="brain-list"></div>
         <details class="legacy" id="legacy-wrap" hidden>
           <summary><svg><use href="#i-chev"/></svg><span id="legacy-title"></span></summary>
@@ -387,12 +386,13 @@
             </table></div>
           </div>
         </details>
+        </div>
       </section>
 
       <!-- ═══════════════ ÉQUIPES ═══════════════ -->
-      <section class="page" id="page-teams">
-        <div class="grid side">
-          <div class="card">
+      <section class="page fit" id="page-teams">
+        <div class="grid side fill">
+          <div class="card grow">
             <div class="form">
               <div class="field">
                 <label for="tm-fmt" data-i18n="format">Format</label>
@@ -403,10 +403,10 @@
                 <input class="input" id="tm-fmt-custom" placeholder="gen9ou">
               </div>
               <button class="btn" id="tm-new"><svg><use href="#i-plus"/></svg><span data-i18n="team_new">Nouvelle équipe</span></button>
-              <div class="team-list" id="tm-list"></div>
+              <div class="team-list scroll-area" id="tm-list"></div>
             </div>
           </div>
-          <div class="card">
+          <div class="card grow scroll-card">
             <div class="card-head">
               <div><h2 id="tm-editor-title"></h2><p data-i18n="team_editor_desc">Colle l'export de ton équipe depuis le teambuilder de Showdown.</p></div>
             </div>
@@ -431,7 +431,7 @@
       </section>
 
       <!-- ═══════════════ STATISTIQUES ═══════════════ -->
-      <section class="page" id="page-stats">
+      <section class="page fit" id="page-stats">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
           <div class="segmented" id="stats-src">
             <button class="sel" data-v="online" data-i18n="stats_online">En ligne</button>
@@ -446,9 +446,9 @@
           <div class="kpi"><div class="label" data-i18n="best_session">Meilleure session</div><div class="value" id="s-best">—</div><div class="sub" data-i18n="best_session_sub">taux de victoire</div></div>
           <div class="kpi"><div class="label" data-i18n="forfeits">Forfaits</div><div class="value" id="s-ff">0</div><div class="sub" id="s-ff-sub"></div></div>
         </div>
-        <div class="card">
+        <div class="card grow">
           <div class="card-head"><div><h2 data-i18n="sessions_history">Historique des sessions</h2></div></div>
-          <div class="table-wrap"><table>
+          <div class="table-wrap scroll-area"><table>
             <thead><tr>
               <th data-i18n="col_date">Date</th>
               <th class="num" data-i18n="battles">Combats</th>
@@ -463,7 +463,7 @@
       </section>
 
       <!-- ═══════════════ MODE STREAM ═══════════════ -->
-      <section class="page" id="page-stream">
+      <section class="page fit" id="page-stream">
         <div class="st-head">
           <div class="st-brand">
             <img src="icon.png" alt="">
@@ -474,8 +474,8 @@
         </div>
         <div class="st-kpis" id="st-kpis"></div>
         <div class="progress st-progress" id="st-progress-wrap"><div id="st-progress"></div></div>
-        <div class="st-main">
-          <div class="card" id="st-chart-card">
+        <div class="st-main fill">
+          <div class="card grow chart-card" id="st-chart-card">
             <div class="card-head">
               <div><h2 data-i18n="chart_title">Progression</h2></div>
               <div class="legend">
@@ -485,14 +485,14 @@
             </div>
             <div class="chart-wrap tall" id="stream-chart"></div>
           </div>
-          <div class="stack">
+          <div class="stack fill-stack">
             <div class="card">
               <div class="card-head"><div><h2 data-i18n="stream_recent">Derniers combats</h2><p id="st-results-sum"></p></div></div>
               <div class="results" id="st-results"></div>
             </div>
-            <div class="card">
+            <div class="card grow">
               <div class="card-head"><div><h2 data-i18n="stream_events">Événements</h2></div></div>
-              <div class="events" id="st-events"></div>
+              <div class="events scroll-area" id="st-events"></div>
             </div>
           </div>
         </div>

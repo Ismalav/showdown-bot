@@ -401,7 +401,7 @@ main { overflow-y: auto; display: flex; flex-direction: column; min-width: 0; }
 .fighter .player { font-size: 15px; font-weight: 650; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fighter .mon { font-size: 20px; font-weight: 700; margin: 14px 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hp { height: 10px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
-.hp > div { height: 100%; width: 100%; background: var(--good); transition: width .4s ease, background .4s; border-radius: 99px; }
+.hp > div { height: 100%; width: 0; background: var(--good); transition: width .4s ease, background .4s; border-radius: 99px; }
 .hp-text { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
 .pips { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
 .pip { width: 12px; height: 12px; border-radius: 50%; background: var(--good); box-shadow: inset 0 0 0 2px color-mix(in srgb, #000 15%, transparent); }
@@ -512,12 +512,72 @@ body.streaming .content { max-width: none; padding: 28px 36px; }
   .stream-btn span { display: none; }
 }
 
+/* ── Mise en page « application » : chaque page tient dans la fenêtre ── */
+.grid.train-layout { grid-template-columns: 400px minmax(0, 1fr); }
+@media (min-width: 1051px) and (min-height: 600px) {
+  main { overflow: hidden; }
+  .content { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 24px; }
+  .page.active { flex: 1; min-height: 0; overflow-y: auto; }
+  .page.fit.active { overflow: hidden; }
+  .page.fit > * { flex: none; }
+  .page.fit > .fill { flex: 1; min-height: 0; }
+  .grid.fill { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .fill-stack { min-height: 0; }
+  .fill-stack > .card:not(.grow) { flex: none; }
+  .card.grow { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .card.grow > .card-head { flex: none; }
+  .card.grow > .term { flex: 1; height: auto; min-height: 90px; }
+  .card.grow > .form { flex: 1; min-height: 0; }
+  .card.grow > .table-wrap { flex: 1; min-height: 0; }
+  .scroll-card { overflow-y: auto; min-height: 0; }
+  .scroll-area { flex: 1; min-height: 0; overflow-y: auto; }
+  .team-list.scroll-area { max-height: none; }
+  .chart-card .chart-wrap, .chart-card .chart-wrap.tall { flex: 1; height: auto; min-height: 150px; }
+  .st-main { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .table-wrap.scroll-area thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+  #page-training .kpi { padding: 12px 16px; }
+  #page-training .kpi .value { font-size: 23px; margin-top: 2px; }
+  #page-training .kpi .progress { margin-top: 6px; }
+  #page-training .card-head { margin-bottom: 12px; }
+  #page-training .steps { grid-template-columns: 1fr; }
+  #page-training .fill-stack > .chart-card { flex: 3; }
+  #page-training .fill-stack > .card.grow:not(.chart-card) { flex: 2; }
+  .chart-card { overflow: hidden; }
+  .chart-card .chart-wrap { min-height: 100px; }
+  .chart-card .chart-wrap > .empty { height: 100%; padding: 12px; align-content: center; }
+  .chart-card .legend { flex-direction: column; gap: 4px; align-items: flex-start; }
+  .card.grow > .term { min-height: 60px; }
+  .topbar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar > div:first-child { min-width: 0; }
+  .top-actions { flex-wrap: nowrap; }
+  #page-training .row { grid-template-columns: 1fr 1fr; }
+  .kpis.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #page-training .scroll-card { display: flex; flex-direction: column; }
+  #page-training .scroll-card > .form { flex: 1; }
+  #page-training .scroll-card .actions { margin-top: auto; position: sticky; bottom: -20px; padding: 12px 0 2px; background: var(--surface); }
+}
+@media (min-width: 1051px) and (max-width: 1300px) {
+  .grid.train-layout { grid-template-columns: 340px minmax(0, 1fr); }
+  .chart-card .card-head p, .topbar p { display: none; }
+}
+@media (min-width: 1051px) and (max-height: 820px) {
+  .content { padding-top: 16px; padding-bottom: 16px; }
+  .page { gap: 14px; }
+  .grid, .stack { gap: 14px; }
+  .card { padding: 16px; }
+  #page-training .kpi .sub { display: none; }
+  #page-training .step span, #page-training .card-head p, #page-training .callout { display: none; }
+  #page-training .scroll-card .actions { bottom: -16px; }
+  #page-training .step { padding: 10px 12px; }
+  .chart-card .card-head p { display: none; }
+}
+
 /* ── Responsive ─────────────────────────────────────── */
 @media (max-width: 1180px) {
   .kpis.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 1050px) {
-  .grid.two, .grid.side { grid-template-columns: 1fr; }
+  .grid.two, .grid.side, .grid.train-layout { grid-template-columns: 1fr; }
   #page-online .grid.two > .stack { order: -1; } /* bouton Lancer visible sans défiler */
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
