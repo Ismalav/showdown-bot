@@ -43,11 +43,15 @@ import torch.optim as optim
 #  CONFIG
 # ══════════════════════════════════════════════════════════════
 
+BASE_DIR = Path(__file__).resolve().parent
+
 CONFIG = {
     "battle_format":    "gen9randombattle",
-    "model_dir":        Path("./models"),
-    "state_file":       Path("./training_state.json"),
-    "stats_file":       Path("./bot_stats.json"),
+    "model_dir":        BASE_DIR / "models",
+    "state_file":       BASE_DIR / "training_state.json",
+    "stats_file":       BASE_DIR / "bot_stats.json",
+    # Fichier cree par le serveur pour demander l'arret propre de l'entrainement.
+    "stop_file":        BASE_DIR / "stop_training.flag",
     "n_battles":        500_000,
     "checkpoint_every": 500,
     "lr":               3e-4,
@@ -59,7 +63,7 @@ for d in [CONFIG["model_dir"]]:
     d.mkdir(parents=True, exist_ok=True)
 
 OBS_SIZE = 50
-SMOGON_CACHE_FILE = Path("./smogon_moves_cache.json")
+SMOGON_CACHE_FILE = BASE_DIR / "smogon_moves_cache.json"
 SMOGON_RATINGS = ("1500", "1630", "1760", "0")
 SMOGON_BLOCK_RE = re.compile(
     r"\+\-+\+\s*\|\s*(?P<name>[^|\n]+?)\s*\|\s*\+\-+\+\s*\|\s*Raw count:(?P<body>.*?)(?=(?:\+\-+\+\s*\|\s*[^|\n]+?\s*\|\s*\+\-+\+\s*\|\s*Raw count:)|\Z)",
@@ -139,7 +143,7 @@ def _iter_recent_smogon_months(max_months=18):
 def _load_smogon_cache():
     if SMOGON_CACHE_FILE.exists():
         try:
-            raw = json.loads(SMOGON_CACHE_FILE.read_text())
+            raw = json.loads(SMOGON_CACHE_FILE.read_text(encoding="utf-8"))
             if isinstance(raw, dict):
                 raw.setdefault("formats", {})
                 return raw
@@ -155,7 +159,7 @@ def _get_smogon_cache():
 
 def _save_smogon_cache():
     try:
-        SMOGON_CACHE_FILE.write_text(json.dumps(_get_smogon_cache(), indent=2, ensure_ascii=False))
+        SMOGON_CACHE_FILE.write_text(json.dumps(_get_smogon_cache(), indent=2, ensure_ascii=False), encoding="utf-8")
     except Exception:
         pass
 
@@ -253,15 +257,19 @@ def _compute_level(phase, wr_recent):
     within = min(wr_recent / 100.0, 1.0) * 20
     return min(int(base + within), 100)
 
+def _write_json_atomic(path, data):
+    """Ecrit un JSON via un fichier temporaire pour ne jamais laisser un fichier a moitie ecrit."""
+    tmp = Path(str(path) + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
 def _save_state():
     try:
-        json.dump(TRAIN_STATE, open(CONFIG["state_file"], "w"), indent=2)
-    except: pass
+        _write_json_atomic(CONFIG["state_file"], TRAIN_STATE)
+    except Exception:
+        pass
 
-def _load_bot_stats():
-    if CONFIG["stats_file"].exists():
-        try: return json.load(open(CONFIG["stats_file"]))
-        except: pass
+def _default_bot_stats():
     return {
         "sessions": [],
         "total_battles": 0,
@@ -273,10 +281,30 @@ def _load_bot_stats():
         }
     }
 
+def _load_bot_stats():
+    stats = _default_bot_stats()
+    if CONFIG["stats_file"].exists():
+        try:
+            loaded = json.loads(CONFIG["stats_file"].read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                stats.update(loaded)
+        except Exception:
+            pass
+    # Les anciens fichiers ne contiennent pas toujours ces cles.
+    stats.setdefault("sessions", [])
+    stats["total_battles"] = int(stats.get("total_battles", 0) or 0)
+    stats["total_wins"] = int(stats.get("total_wins", 0) or 0)
+    by_opp = stats.get("by_opponent") if isinstance(stats.get("by_opponent"), dict) else {}
+    for key in ("random", "maxbasepower", "heuristic"):
+        by_opp.setdefault(key, {"battles": 0, "wins": 0})
+    stats["by_opponent"] = by_opp
+    return stats
+
 def _save_bot_stats(stats):
     try:
-        json.dump(stats, open(CONFIG["stats_file"], "w"), indent=2)
-    except: pass
+        _write_json_atomic(CONFIG["stats_file"], stats)
+    except Exception:
+        pass
 
 # ══════════════════════════════════════════════════════════════
 #  OBSERVATION
@@ -412,6 +440,24 @@ class RLPlayer(Player):
         self._prev_opp_hp  = 1.0
         self._prev_ally_ko = 0
         self._prev_opp_ko  = 0
+
+    def finalize_trajectory(self, battle):
+        """Ajoute la recompense de fin de combat a la derniere decision.
+
+        choose_move() n'est plus appele une fois le combat termine : sans cette
+        etape, la recompense de victoire/defaite (+/-15) n'etait jamais apprise.
+        """
+        if not self.trajectory or battle is None or not getattr(battle, "finished", False):
+            return
+        obs, action, reward, done = self.trajectory[-1]
+        if done:
+            return
+        curr_opp_ko  = sum(1 for p in battle.opponent_team.values() if p.fainted)
+        curr_ally_ko = sum(1 for p in battle.team.values() if p.fainted)
+        reward += (curr_opp_ko  - self._prev_opp_ko)  * 2.0
+        reward -= (curr_ally_ko - self._prev_ally_ko) * 1.5
+        reward += 15.0 if battle.won else -15.0
+        self.trajectory[-1] = (obs, action, reward, True)
 
     async def _maybe_send_intro_message(self, battle):
         if not self.intro_message or battle.battle_tag in self._announced_battles:
@@ -1646,18 +1692,31 @@ def update_policy(policy, optimizer, trajectory, gamma=0.99):
 _policy_ref = None
 
 def _save_and_exit(sig=None, frame=None):
-    print("\nArret - Sauvegarde...")
+    print("\nArret - Sauvegarde...", flush=True)
     TRAIN_STATE["running"]   = False
     TRAIN_STATE["stop_flag"] = False
     _save_state()
     if _policy_ref:
         p = CONFIG["model_dir"] / "iaasuka_v2_local_FINAL.pt"
         torch.save(_policy_ref.state_dict(), str(p))
-        print(f"Sauvegarde -> {p}")
+        print(f"Sauvegarde -> {p}", flush=True)
     sys.exit(0)
 
-signal.signal(signal.SIGINT,  _save_and_exit)
-signal.signal(signal.SIGTERM, _save_and_exit)
+def _install_signal_handlers():
+    signal.signal(signal.SIGINT,  _save_and_exit)
+    signal.signal(signal.SIGTERM, _save_and_exit)
+    if hasattr(signal, "SIGBREAK"):  # Windows : CTRL_BREAK_EVENT
+        signal.signal(signal.SIGBREAK, _save_and_exit)
+
+def _stop_requested():
+    stop_file = CONFIG["stop_file"]
+    if stop_file.exists():
+        try:
+            stop_file.unlink()
+        except OSError:
+            pass
+        return True
+    return False
 
 # ══════════════════════════════════════════════════════════════
 #  BOUCLE PRINCIPALE
@@ -1677,8 +1736,8 @@ async def train(n_battles, checkpoint_every, fmt):
     checkpoints = sorted(CONFIG["model_dir"].glob("*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
     if checkpoints:
         try:
-            policy.load_state_dict(torch.load(str(checkpoints[0]), weights_only=True))
-            print(f"Cerveau charge : {checkpoints[0].name}")
+            policy.load_state_dict(torch.load(str(checkpoints[0]), map_location="cpu", weights_only=True))
+            print(f"Cerveau charge : {checkpoints[0].name}", flush=True)
             TRAIN_STATE["checkpoint"] = checkpoints[0].name
         except Exception as e:
             print(f"Nouveau cerveau ({e})")
@@ -1716,6 +1775,15 @@ async def train(n_battles, checkpoint_every, fmt):
     opponent = opponent_p1
     recent   = deque(maxlen=100)
     t0       = time.time()
+    total    = 0
+    wins     = 0
+    all_players = (rl_player, opponent_p1, opponent_p2, opponent_p3)
+
+    # Un ancien drapeau d'arret ne doit pas couper la nouvelle session.
+    try:
+        CONFIG["stop_file"].unlink()
+    except OSError:
+        pass
 
     bot_stats = _load_bot_stats()
 
@@ -1727,34 +1795,37 @@ async def train(n_battles, checkpoint_every, fmt):
     })
     _save_state()
 
-    print(f"\nDemarrage : {n_battles} combats | Ctrl+C = sauvegarde\n")
-    print("-" * 60)
+    print(f"\nDemarrage : {n_battles} combats | Ctrl+C = sauvegarde\n", flush=True)
+    print("-" * 60, flush=True)
 
     for i in range(n_battles):
-        # Check stop flag
-        try:
-            state = json.load(open(CONFIG["state_file"]))
-            if state.get("stop_flag"):
-                print("\nArret demande depuis le site...")
-                break
-        except: pass
+        if _stop_requested():
+            print("\nArret demande depuis le site...", flush=True)
+            break
 
         rl_player.reset_trajectory()
         await rl_player.battle_against(opponent, n_battles=1)
 
         # Resultat
-        won = False
-        if rl_player.battles:
-            last = list(rl_player.battles.values())[-1]
-            won  = last.won
+        last = next(reversed(rl_player.battles.values()), None) if rl_player.battles else None
+        won  = bool(last and last.won)
+        rl_player.finalize_trajectory(last)
 
         recent.append(1 if won else 0)
 
         # Apprentissage
         update_policy(policy, optimizer, rl_player.trajectory)
 
-        total     = rl_player.n_finished_battles
-        wins      = rl_player.n_won_battles
+        # Compteurs tenus ici : on vide ensuite l'historique des combats de
+        # poke-env, sinon la memoire et le temps par combat augmentent sans fin.
+        total += 1
+        wins  += 1 if won else 0
+        for pl in all_players:
+            try:
+                pl.reset_battles()
+            except Exception:
+                pass
+
         wr_total  = round(wins/total*100, 1) if total else 0
         wr_recent = round(sum(recent)/len(recent)*100, 1) if recent else 0
         elapsed   = int(time.time() - t0)
@@ -1785,7 +1856,8 @@ async def train(n_battles, checkpoint_every, fmt):
         print(
             f"[{total:>6}/{n_battles}] {'WIN ' if won else 'LOSE'} | "
             f"WR: {wr_total:5.1f}% | WR100: {wr_recent:5.1f}% | "
-            f"Lvl: {level}/100 | vs {PHASE_NAMES[phase][:12]} | {speed:.0f} c/h"
+            f"Lvl: {level}/100 | vs {PHASE_NAMES[phase][:12]} | {speed:.0f} c/h",
+            flush=True,
         )
 
         # Curriculum
@@ -1795,7 +1867,7 @@ async def train(n_battles, checkpoint_every, fmt):
                 phase += 1
                 recent.clear()
                 opponent = [None, opponent_p1, opponent_p2, opponent_p2, opponent_p3, opponent_p3][phase]
-                print(f"\n*** PHASE {phase} -> {PHASE_NAMES[phase]} ! ***\n")
+                print(f"\n*** PHASE {phase} -> {PHASE_NAMES[phase]} ! ***\n", flush=True)
                 TRAIN_STATE["phase"]      = phase
                 TRAIN_STATE["phase_name"] = PHASE_NAMES[phase]
                 _save_state()
@@ -1813,17 +1885,15 @@ async def train(n_battles, checkpoint_every, fmt):
             TRAIN_STATE["checkpoint"] = p.name
             _save_state()
 
-            # Sauvegarde aussi les stats
-            _save_bot_stats(bot_stats)
-
-            # Sauvegarde session
+            # Sauvegarde session puis stats (avant : la session etait ajoutee apres l'ecriture)
             bot_stats["sessions"].append({
                 "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
                 "battles": total, "wins": wins,
                 "wr": wr_total, "level": level, "phase": phase,
             })
             bot_stats["sessions"] = bot_stats["sessions"][-200:]
-            print(f"\n  Checkpoint -> {p.name} | Niveau: {level}/100\n")
+            _save_bot_stats(bot_stats)
+            print(f"\n  Checkpoint -> {p.name} | Niveau: {level}/100\n", flush=True)
 
     # Fin
     TRAIN_STATE["running"] = False
@@ -1831,7 +1901,7 @@ async def train(n_battles, checkpoint_every, fmt):
     p = CONFIG["model_dir"] / f"iaasuka_v2_local_FINAL.pt"
     torch.save(policy.state_dict(), str(p))
     _save_bot_stats(bot_stats)
-    print(f"\nTermine ! Niveau final : {TRAIN_STATE['level']}/100")
+    print(f"\nTermine ! Niveau final : {TRAIN_STATE['level']}/100", flush=True)
 
 # ══════════════════════════════════════════════════════════════
 #  MAIN
@@ -1848,8 +1918,9 @@ def main():
     print("=" * 60)
     print("  IAASUKA - ENTRAINEMENT LOCAL")
     print(f"  {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-    print("=" * 60)
+    print("=" * 60, flush=True)
 
+    _install_signal_handlers()
     asyncio.run(train(args.battles, args.checkpoint, args.format))
 
 if __name__ == "__main__":
