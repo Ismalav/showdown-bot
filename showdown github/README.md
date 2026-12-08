@@ -65,7 +65,7 @@ runtime/ai/                IA v3 : encodage du combat, réseau, joueur, PPO
 runtime/train_v3.py        Entraînement v3
 runtime/online_runner.py   Session sur le ladder officiel
 runtime/train_local.py     Ancienne IA (v2), conservée pour les anciens cerveaux
-public/index.html          Interface
+public/                    Interface (index.html, app.js, i18n.js, app.css)
 ```
 
 Tous les serveurs écoutent uniquement sur `127.0.0.1`.

@@ -3,2643 +3,480 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AISUKA</title>
-<link rel="icon" type="image/png" href="https://www.pokepedia.fr/images/thumb/9/90/Maraiste-HGSS.png/250px-Maraiste-HGSS.png">
-<link rel="shortcut icon" type="image/png" href="https://www.pokepedia.fr/images/thumb/9/90/Maraiste-HGSS.png/250px-Maraiste-HGSS.png">
-<link rel="apple-touch-icon" href="https://www.pokepedia.fr/images/thumb/9/90/Maraiste-HGSS.png/250px-Maraiste-HGSS.png">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-<style>
-/* ══ Themes ══════════════════════════════════════════════════════════════════ */
-[data-theme="dark"] {
-  --bg:#040811; --bg2:#080e1a; --bg3:#0d1420; --border:#162030;
-  --accent:#00d4ff; --accent2:#ff3366; --accent3:#00ff88;
-  --text:#ccd9e8; --text2:#445a72;
-  --card-bg:rgba(8,14,26,0.75);
-  --orb1:rgba(0,212,255,0.05); --orb2:rgba(255,51,102,0.04);
-  --grid-op:0.45;
-}
-[data-theme="light"] {
-  --bg:#dde5f0; --bg2:#f5f8fc; --bg3:#eaeff7; --border:#b8c8da;
-  --accent:#0077cc; --accent2:#e53e3e; --accent3:#38a169;
-  --text:#1a202c; --text2:#6b7f96;
-  --card-bg:rgba(245,248,252,0.85);
-  --orb1:rgba(0,119,204,0.05); --orb2:rgba(229,62,62,0.04);
-  --grid-op:0.18;
-}
-[data-theme="purple"] {
-  --bg:#080515; --bg2:#0e0b22; --bg3:#13103a; --border:#211b4a;
-  --accent:#a78bfa; --accent2:#f472b6; --accent3:#34d399;
-  --text:#e2d9ff; --text2:#4e4680;
-  --card-bg:rgba(14,11,34,0.8);
-  --orb1:rgba(167,139,250,0.06); --orb2:rgba(244,114,182,0.04);
-  --grid-op:0.4;
-}
-[data-theme="matrix"] {
-  --bg:#000600; --bg2:#010a01; --bg3:#021002; --border:#062a06;
-  --accent:#00ff41; --accent2:#ff4400; --accent3:#00ffcc;
-  --text:#00cc33; --text2:#155c15;
-  --card-bg:rgba(1,10,1,0.85);
-  --orb1:rgba(0,255,65,0.05); --orb2:rgba(255,68,0,0.03);
-  --grid-op:0.5;
-}
-[data-theme="sunset"] {
-  --bg:#120600; --bg2:#1a0b02; --bg3:#221004; --border:#3a1c08;
-  --accent:#ff8c42; --accent2:#ff4466; --accent3:#ffd166;
-  --text:#ffe5c5; --text2:#74432a;
-  --card-bg:rgba(26,11,2,0.82);
-  --orb1:rgba(255,140,66,0.06); --orb2:rgba(255,68,102,0.04);
-  --grid-op:0.4;
-}
-
-/* ══ Reset & Base ════════════════════════════════════════════════════════════ */
-*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
-body {
-  background:var(--bg); color:var(--text);
-  font-family:'Share Tech Mono',monospace; min-height:100vh;
-  transition:background 0.4s, color 0.4s;
-  overflow-x:hidden;
-}
-
-/* ══ Animated Background ═════════════════════════════════════════════════════ */
-body::before {
-  content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
-  background-image:
-    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
-  background-size:48px 48px;
-  opacity:var(--grid-op);
-}
-body::after {
-  content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
-  background:
-    radial-gradient(ellipse 65% 50% at 15% 20%, var(--orb1) 0%, transparent 70%),
-    radial-gradient(ellipse 55% 60% at 85% 80%, var(--orb2) 0%, transparent 70%);
-  animation:orbDrift 14s ease-in-out infinite alternate;
-}
-@keyframes orbDrift {
-  from { transform:translateY(0px) scale(1); }
-  to   { transform:translateY(-24px) scale(1.06); }
-}
-
-/* All UI surfaces above background */
-header, .level-section, .tabs, .content, .notif { position:relative; z-index:1; }
-
-/* ══ Header ══════════════════════════════════════════════════════════════════ */
-header {
-  display:flex; align-items:center; justify-content:space-between;
-  padding:14px 28px; border-bottom:1px solid var(--border);
-  background:var(--card-bg);
-  backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
-  gap:16px; flex-wrap:wrap;
-  box-shadow:0 1px 0 var(--border), 0 6px 32px rgba(0,0,0,0.35);
-}
-.logo {
-  position:relative; display:inline-block; isolation:isolate;
-  font-family:'Orbitron',sans-serif; font-size:21px; font-weight:900; letter-spacing:4px;
-  background:linear-gradient(130deg, var(--accent) 30%, var(--accent3) 100%);
-  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
-  animation:logoBreath 3.5s ease-in-out infinite alternate, logoFloat 4.5s ease-in-out infinite;
-}
-.logo::before {
-  content:attr(data-text);
-  position:absolute; inset:0;
-  background:linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.9) 50%, transparent 100%);
-  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
-  opacity:0;
-  mix-blend-mode:screen;
-  animation:logoSweep 4.8s linear infinite;
-  pointer-events:none;
-}
-.logo span {
-  background:linear-gradient(130deg, var(--accent2), var(--accent));
-  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
-}
-.logo-beam {
-  position:absolute; left:4px; right:4px; bottom:-6px; height:2px;
-  overflow:hidden; border-radius:999px;
-  background:linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
-}
-.logo-beam::after {
-  content:''; position:absolute; top:0; bottom:0; width:34%; left:-36%;
-  border-radius:999px;
-  background:linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
-  box-shadow:0 0 12px var(--accent), 0 0 22px rgba(0,212,255,0.45);
-  animation:logoBeam 3.2s ease-in-out infinite;
-}
-@keyframes logoBreath {
-  from { filter:drop-shadow(0 0 6px rgba(0,212,255,0.3)); }
-  to   { filter:drop-shadow(0 0 18px rgba(0,212,255,0.7)); }
-}
-@keyframes logoFloat {
-  0%,100% { transform:translateY(0px) scale(1); }
-  50% { transform:translateY(-1px) scale(1.012); }
-}
-@keyframes logoSweep {
-  0%, 62% { opacity:0; transform:translateX(-38%); }
-  68% { opacity:0.95; }
-  84% { opacity:0.55; }
-  100% { opacity:0; transform:translateX(42%); }
-}
-@keyframes logoBeam {
-  0% { left:-36%; }
-  100% { left:102%; }
-}
-.header-right { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
-
-/* Theme dots */
-.theme-picker { display:flex; align-items:center; gap:8px; }
-.theme-picker span { font-size:9px; color:var(--text2); letter-spacing:2px; text-transform:uppercase; }
-.theme-dot {
-  width:15px; height:15px; border-radius:50%; cursor:pointer;
-  border:2px solid transparent; transition:transform 0.25s, box-shadow 0.25s, border-color 0.25s;
-}
-.theme-dot:hover { transform:scale(1.4); box-shadow:0 0 10px rgba(255,255,255,0.4); }
-.theme-dot.active { border-color:var(--text) !important; transform:scale(1.4); box-shadow:0 0 12px rgba(255,255,255,0.35); }
-
-/* Language flags */
-.lang-picker { display:flex; align-items:center; gap:7px; }
-.lang-picker span { font-size:9px; color:var(--text2); letter-spacing:2px; text-transform:uppercase; }
-.lang-flag {
-  width:22px; height:22px; cursor:pointer; font-size:15px;
-  border:2px solid transparent; border-radius:4px;
-  display:flex; align-items:center; justify-content:center;
-  transition:transform 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-.lang-flag:hover { transform:scale(1.2); }
-.lang-flag.active { border-color:var(--accent); box-shadow:0 0 10px rgba(0,180,255,0.45); }
-.lang-flag img {
-  width:14px;
-  height:10px;
-  display:block;
-  border-radius:1px;
-  object-fit:cover;
-}
-
-/* Status indicators */
-.status-group { display:flex; align-items:center; gap:14px; font-size:11px; }
-.status-item { display:flex; align-items:center; gap:7px; }
-.dot {
-  width:8px; height:8px; border-radius:50%; background:var(--border);
-  transition:all 0.4s;
-}
-.dot.on-train  { background:#00ff88; box-shadow:0 0 10px #00ff88, 0 0 22px rgba(0,255,136,0.35); animation:dotPulse 2s infinite; }
-.dot.on-online { background:var(--accent); box-shadow:0 0 10px var(--accent), 0 0 22px rgba(0,212,255,0.35); animation:dotPulse 2s infinite; }
-@keyframes dotPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.65;transform:scale(0.8)} }
-
-/* ══ Level Section ═══════════════════════════════════════════════════════════ */
-.level-section {
-  padding:20px 28px; border-bottom:1px solid var(--border);
-  background:var(--card-bg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
-}
-.level-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px; }
-.level-label { font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:3px; color:var(--text2); text-transform:uppercase; }
-.level-num {
-  font-family:'Orbitron',sans-serif; font-size:38px; font-weight:900;
-  color:var(--accent); line-height:1;
-  text-shadow:0 0 30px rgba(0,212,255,0.5);
-  transition:text-shadow 0.4s;
-}
-.level-bar-bg {
-  height:6px; background:var(--bg3); border-radius:4px; overflow:hidden;
-  box-shadow:inset 0 1px 4px rgba(0,0,0,0.5);
-}
-.level-bar-fill {
-  height:100%;
-  background:linear-gradient(90deg, var(--accent), var(--accent3));
-  border-radius:4px;
-  transition:width 1.3s cubic-bezier(.4,0,.2,1);
-  animation:barGlow 2.8s ease-in-out infinite;
-}
-@keyframes barGlow {
-  0%,100% { box-shadow:0 0 8px var(--accent); }
-  50%      { box-shadow:0 0 20px var(--accent), 0 0 40px rgba(0,212,255,0.3); }
-}
-.phase-row { display:flex; gap:7px; margin-top:14px; flex-wrap:wrap; }
-.phase-tag {
-  padding:3px 13px; border-radius:20px; font-size:10px; letter-spacing:1px;
-  border:1px solid var(--border); color:var(--text2);
-  transition:all 0.3s;
-}
-.phase-tag.done   { border-color:var(--accent3); color:var(--accent3); background:rgba(0,255,136,0.07); }
-.phase-tag.active { border-color:var(--accent);  color:var(--accent);  background:rgba(0,212,255,0.1); box-shadow:0 0 8px rgba(0,212,255,0.2); }
-
-/* ══ Tabs ════════════════════════════════════════════════════════════════════ */
-.tabs {
-  display:flex; border-bottom:1px solid var(--border);
-  background:var(--card-bg);
-  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
-  padding:0 22px;
-  position:sticky; top:0; z-index:10;
-  box-shadow:0 2px 16px rgba(0,0,0,0.25);
-}
-.tab {
-  padding:15px 26px; font-family:'Orbitron',sans-serif; font-size:10px;
-  letter-spacing:2px; cursor:pointer; color:var(--text2);
-  border-bottom:2px solid transparent;
-  transition:color 0.25s;
-  text-transform:uppercase; position:relative; user-select:none;
-}
-.tab::after {
-  content:''; position:absolute; bottom:-2px; left:50%; right:50%;
-  height:2px; background:var(--accent); border-radius:2px;
-  transition:left 0.3s cubic-bezier(.4,0,.2,1), right 0.3s cubic-bezier(.4,0,.2,1), box-shadow 0.3s;
-}
-.tab:hover { color:var(--text); }
-.tab.active { color:var(--accent); }
-.tab.active::after { left:10px; right:10px; box-shadow:0 0 10px var(--accent); }
-
-/* ══ Content & Panels ════════════════════════════════════════════════════════ */
-.content { padding:28px; }
-.panel { display:none; }
-.panel.active {
-  display:block;
-  animation:panelSlideIn 0.38s cubic-bezier(.4,0,.2,1) forwards;
-}
-@keyframes panelSlideIn {
-  from { opacity:0; transform:translateY(20px); }
-  to   { opacity:1; transform:translateY(0); }
-}
-
-/* ══ Grid ════════════════════════════════════════════════════════════════════ */
-.g2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-.g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
-@media(max-width:700px) { .g2,.g3 { grid-template-columns:1fr; } }
-
-/* ══ Card ════════════════════════════════════════════════════════════════════ */
-.card {
-  background:var(--card-bg); border:1px solid var(--border); border-radius:10px;
-  padding:20px;
-  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-  box-shadow:0 2px 20px rgba(0,0,0,0.3);
-  transition:border-color 0.3s, box-shadow 0.3s, transform 0.25s;
-}
-.card:hover {
-  border-color:rgba(0,212,255,0.28);
-  box-shadow:0 6px 36px rgba(0,0,0,0.4), 0 0 0 1px rgba(0,212,255,0.07), inset 0 0 60px rgba(0,212,255,0.02);
-  transform:translateY(-2px);
-}
-.card-title {
-  font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:3px;
-  color:var(--text2); text-transform:uppercase;
-  margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border);
-}
-
-/* ══ Live Strip ══════════════════════════════════════════════════════════════ */
-.live-strip {
-  display:grid; grid-template-columns:repeat(5,1fr);
-  gap:1px; background:var(--border);
-  border:1px solid var(--border); border-radius:10px; overflow:hidden;
-  margin-bottom:16px;
-  box-shadow:0 2px 20px rgba(0,0,0,0.3);
-}
-.live-cell {
-  background:var(--card-bg); padding:14px; text-align:center;
-  backdrop-filter:blur(8px);
-  transition:background 0.25s;
-}
-.live-cell:hover { background:var(--bg3); }
-.live-val { font-family:'Orbitron',sans-serif; font-size:18px; font-weight:700; transition:color 0.3s; }
-.live-lbl { font-size:10px; color:var(--text2); letter-spacing:1px; margin-top:4px; }
-
-/* ══ Inputs ══════════════════════════════════════════════════════════════════ */
-.field { margin-bottom:14px; }
-.field label { display:block; font-size:11px; color:var(--text2); margin-bottom:6px; letter-spacing:1px; }
-.field input, .field select, .field textarea {
-  width:100%; background:var(--bg3); border:1px solid var(--border); color:var(--text);
-  padding:10px 13px; font-family:'Share Tech Mono',monospace; font-size:13px;
-  border-radius:6px; outline:none;
-  transition:border-color 0.25s, box-shadow 0.25s;
-}
-.field textarea { resize:vertical; min-height:120px; line-height:1.5; }
-.field input:focus, .field select:focus, .field textarea:focus {
-  border-color:var(--accent);
-  box-shadow:0 0 0 3px rgba(0,212,255,0.1);
-}
-
-/* ══ Buttons ═════════════════════════════════════════════════════════════════ */
-.btn {
-  position:relative; overflow:hidden;
-  padding:10px 24px; font-family:'Orbitron',sans-serif;
-  font-size:10px; letter-spacing:2px; text-transform:uppercase;
-  border:none; border-radius:6px; cursor:pointer;
-  transition:transform 0.2s, box-shadow 0.2s;
-}
-/* Ripple */
-.btn-ripple {
-  position:absolute; border-radius:50%;
-  background:rgba(255,255,255,0.3);
-  transform:scale(0); animation:ripple 0.55s linear;
-  pointer-events:none;
-}
-@keyframes ripple {
-  to { transform:scale(4); opacity:0; }
-}
-.btn-blue  { background:var(--accent); color:#050a10; font-weight:700; }
-.btn-blue:hover:not(:disabled)  { box-shadow:0 0 24px rgba(0,180,255,0.55), 0 4px 18px rgba(0,0,0,0.3); transform:translateY(-2px); }
-.btn-green { background:var(--accent3); color:#050a10; font-weight:700; }
-.btn-green:hover:not(:disabled) { box-shadow:0 0 24px rgba(0,255,120,0.55), 0 4px 18px rgba(0,0,0,0.3); transform:translateY(-2px); }
-.btn-red   { background:transparent; border:1px solid var(--accent2); color:var(--accent2); }
-.btn-red:hover:not(:disabled)   { background:rgba(255,51,100,0.12); box-shadow:0 0 18px rgba(255,51,100,0.35); transform:translateY(-1px); }
-.btn:disabled { opacity:0.3; cursor:not-allowed; transform:none !important; }
-.btn-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
-
-/* ══ Terminal ════════════════════════════════════════════════════════════════ */
-.terminal {
-  background:#020509; border:1px solid var(--border); border-radius:8px;
-  padding:14px; height:280px; overflow-y:auto;
-  font-size:12px; line-height:1.75;
-  box-shadow:inset 0 2px 16px rgba(0,0,0,0.5);
-}
-.terminal::-webkit-scrollbar { width:4px; }
-.terminal::-webkit-scrollbar-track { background:transparent; }
-.terminal::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
-.terminal::-webkit-scrollbar-thumb:hover { background:var(--text2); }
-.t-win   { color:#00ff88; text-shadow:0 0 7px rgba(0,255,136,0.45); }
-.t-lose  { color:#ff3366; text-shadow:0 0 7px rgba(255,51,102,0.45); }
-.t-phase { color:#ffcc00; text-shadow:0 0 7px rgba(255,204,0,0.4); }
-.t-check { color:var(--accent3); }
-.t-info  { color:var(--accent); text-shadow:0 0 6px rgba(0,212,255,0.35); }
-
-/* ══ Stats ═══════════════════════════════════════════════════════════════════ */
-.stat-big {
-  font-family:'Orbitron',sans-serif; font-size:32px; font-weight:700; color:var(--accent);
-  text-shadow:0 0 20px rgba(0,212,255,0.3);
-  transition:text-shadow 0.4s;
-}
-.stat-sub { font-size:11px; color:var(--text2); margin-top:5px; }
-.session-table { border-collapse:collapse; width:100%; font-size:12px; }
-.session-table th {
-  font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:2px;
-  color:var(--text2); padding:10px 12px; border-bottom:1px solid var(--border); text-align:left;
-}
-.session-table td { padding:10px 12px; border-bottom:1px solid var(--border); transition:background 0.15s; }
-.session-table tr:hover td { background:rgba(0,212,255,0.04); }
-.session-table tr:last-child td { border-bottom:none; }
-
-.cp-item {
-  display:flex; justify-content:space-between; align-items:center;
-  padding:10px 14px; background:var(--bg3); border:1px solid var(--border);
-  border-radius:7px; font-size:12px; cursor:pointer;
-  transition:all 0.22s; margin-bottom:7px;
-}
-.cp-item:hover, .cp-item.sel { border-color:var(--accent); background:rgba(0,212,255,0.07); transform:translateX(3px); }
-.cp-meta { color:var(--text2); font-size:11px; }
-
-/* Section divider */
-.sec {
-  font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:3px;
-  color:var(--text2); margin:22px 0 13px;
-  display:flex; align-items:center; gap:12px; text-transform:uppercase;
-}
-.sec::after { content:''; flex:1; height:1px; background:linear-gradient(90deg, var(--border), transparent); }
-
-/* ══ Notification ════════════════════════════════════════════════════════════ */
-.notif {
-  position:fixed; bottom:24px; right:24px;
-  padding:14px 22px;
-  background:var(--card-bg); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
-  border:1px solid var(--accent); border-radius:10px;
-  font-size:13px; color:var(--accent);
-  transform:translateY(80px) scale(0.88); opacity:0;
-  transition:all 0.4s cubic-bezier(.34,1.5,.64,1);
-  z-index:9999;
-  box-shadow:0 0 24px rgba(0,212,255,0.2), 0 10px 40px rgba(0,0,0,0.4);
-}
-.notif.show { transform:translateY(0) scale(1); opacity:1; }
-
-.wr-hi { color:#00ff88; } .wr-mid { color:#ffcc00; } .wr-lo { color:#ff3366; }
-
-/* Battle Viewer */
-.battle-topbar {
-  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
-  padding:12px 16px; background:var(--card-bg);
-  backdrop-filter:blur(14px); border:1px solid var(--border);
-  border-radius:10px; margin-bottom:16px;
-  box-shadow:0 2px 16px rgba(0,0,0,0.3);
-}
-.battle-room-badge {
-  padding:5px 14px; border-radius:20px; font-size:11px; letter-spacing:1px;
-  border:1px solid var(--accent); color:var(--accent);
-  background:rgba(0,212,255,0.08);
-  animation:dotPulse 2s infinite;
-}
-.battle-room-badge.idle {
-  border-color:var(--border); color:var(--text2);
-  background:transparent; animation:none;
-}
-.battle-status-big {
-  font-family:'Orbitron',sans-serif; font-size:11px; letter-spacing:3px;
-  text-transform:uppercase; transition:color 0.4s;
-}
-
-/* Teams Manager */
-.teams-manager-grid { display:grid; grid-template-columns:1.1fr 0.9fr; gap:16px; }
-.teams-editor textarea { min-height:260px; }
-.teams-note {
-  margin-top:10px;
-  padding:10px 12px;
-  border:1px solid var(--border);
-  border-radius:8px;
-  color:var(--text2);
-  font-size:11px;
-  background:linear-gradient(180deg, rgba(0,212,255,0.06), rgba(0,212,255,0.02));
-}
-.teams-list {
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-  max-height:620px;
-  overflow-y:auto;
-  padding-right:4px;
-}
-.team-item {
-  border:1px solid var(--border);
-  border-radius:12px;
-  padding:12px;
-  background:linear-gradient(160deg, rgba(8,16,24,0.92), rgba(5,12,18,0.88));
-  box-shadow:0 8px 24px rgba(0,0,0,0.22);
-}
-.team-item.is-editing {
-  border-color:var(--accent3);
-  box-shadow:0 0 0 1px rgba(0,255,136,0.35), 0 12px 30px rgba(0,0,0,0.28);
-}
-.team-item-head {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  margin-bottom:8px;
-}
-.team-item-name { font-weight:700; letter-spacing:0.3px; }
-.team-item-default {
-  font-size:10px;
-  color:var(--accent3);
-  font-weight:700;
-  letter-spacing:1px;
-}
-.team-item-meta { font-size:11px; color:var(--text2); margin-bottom:8px; }
-.team-item-preview {
-  white-space:pre-wrap;
-  max-height:150px;
-  overflow:auto;
-  font-size:11px;
-  line-height:1.45;
-  color:var(--text);
-  background:rgba(4,10,16,0.75);
-  border:1px solid var(--border);
-  border-radius:10px;
-  padding:10px;
-}
-.team-item-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-.teams-empty { color:var(--text2); padding:8px 2px; }
-@media(max-width:980px) {
-  .teams-manager-grid { grid-template-columns:1fr; }
-}
-</style>
+<title>IAASUKA Next</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="app.css">
+<script>
+  // Thème appliqué avant l'affichage : pas de flash clair/sombre au chargement.
+  (function () {
+    var t = localStorage.getItem('iaasuka.theme') || 'dark';
+    if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    var a = localStorage.getItem('iaasuka.accent');
+    if (a) document.documentElement.style.setProperty('--accent', a);
+  })();
+</script>
 </head>
 <body>
 
-<header>
-  <div class="logo" data-text="AISUKA">AI<span>SUKA</span><span class="logo-beam"></span></div>
-  <div class="header-right">
-    <!-- Theme picker -->
-    <div class="theme-picker">
-      <span>THEME</span>
-      <div class="theme-dot active" data-t="dark"   style="background:#070a0f;border-color:#00d4ff" onclick="setTheme('dark')"   title="Dark"></div>
-      <div class="theme-dot"        data-t="light"  style="background:#f0f4f8;border-color:#0077cc" onclick="setTheme('light')"  title="Light"></div>
-      <div class="theme-dot"        data-t="purple" style="background:#0d0a1a;border-color:#a78bfa" onclick="setTheme('purple')" title="Purple"></div>
-      <div class="theme-dot"        data-t="matrix" style="background:#000800;border-color:#00ff41" onclick="setTheme('matrix')" title="Matrix"></div>
-      <div class="theme-dot"        data-t="sunset" style="background:#2a1508;border-color:#ff8c42" onclick="setTheme('sunset')" title="Sunset"></div>
-    </div>
-    <!-- Language picker -->
-    <div class="lang-picker">
-      <span>LANGUE</span>
-      <div class="lang-flag active" data-lang="fr" onclick="setLanguage('fr')" title="Français"><img src="https://flagcdn.com/w20/fr.png" alt="FR"></div>
-      <div class="lang-flag" data-lang="en" onclick="setLanguage('en')" title="English"><img src="https://flagcdn.com/w20/gb.png" alt="EN"></div>
-      <div class="lang-flag" data-lang="es" onclick="setLanguage('es')" title="Español"><img src="https://flagcdn.com/w20/es.png" alt="ES"></div>
-      <div class="lang-flag" data-lang="de" onclick="setLanguage('de')" title="Deutsch"><img src="https://flagcdn.com/w20/de.png" alt="DE"></div>
-      <div class="lang-flag" data-lang="ja" onclick="setLanguage('ja')" title="日本語"><img src="https://flagcdn.com/w20/jp.png" alt="JA"></div>
-    </div>
-    <!-- Status -->
-    <div class="status-group">
-      <div class="status-item"><div class="dot" id="dot-train"></div><span id="lbl-train">INACTIF</span></div>
-      <div class="status-item"><div class="dot" id="dot-online"></div><span id="lbl-online">OFFLINE</span></div>
-    </div>
-  </div>
-</header>
+<!-- Icônes -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-train" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 0-4 4v1a3 3 0 0 0-3 3v1a3 3 0 0 0 1 5.8V18a4 4 0 0 0 6 3.4A4 4 0 0 0 18 18v-1.2A3 3 0 0 0 19 11v-1a3 3 0 0 0-3-3V6a4 4 0 0 0-4-4Z"/><path d="M12 2v19.4"/><path d="M8 10h1.5M14.5 10H16M8 15h2M14 15h2"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10Z"/></symbol>
+    <symbol id="i-swords" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></symbol>
+    <symbol id="i-team" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+    <symbol id="i-lang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a18 18 0 0 1-2.2 3.2M6.6 6.6A17 17 0 0 0 2 12s3.5 8 10 8a10 10 0 0 0 5.4-1.6M14.1 14.1a3 3 0 0 1-4.2-4.2M2 2l20 20"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-update" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  </defs>
+</svg>
 
-<!-- Level -->
-<div class="level-section">
-  <div class="level-header">
-    <span class="level-label">Niveau du cerveau actif</span>
-    <div><span class="level-num" id="lvl-val">0</span><span style="font-family:Orbitron;font-size:12px;color:var(--text2)"> / 100</span></div>
-  </div>
-  <div class="level-bar-bg"><div class="level-bar-fill" id="lvl-bar" style="width:0%"></div></div>
-  <div id="lvl-meta" style="margin-top:8px;font-size:11px;color:var(--text2);word-break:break-word;">Auto -> aucun cerveau détecté</div>
-  <div class="phase-row">
-    <span class="phase-tag" data-p="1">Phase 1 · Imitation</span>
-    <span class="phase-tag" data-p="2">Phase 2 · Renforcement</span>
-  </div>
-</div>
-
-<!-- Tabs -->
-<div class="tabs">
-  <div class="tab active" onclick="tab('training')">⚡ Entraînement</div>
-  <div class="tab" onclick="tab('online')">🌐 En ligne</div>
-  <div class="tab" onclick="tab('stats')">📊 Stats</div>
-  <div class="tab" onclick="tab('battle')">⚔️ Combat</div>
-  <div class="tab" onclick="tab('teams')">🧩 Équipes</div>
-</div>
-
-<div class="content">
-
-<!-- TRAINING -->
-<div class="panel active" id="panel-training">
-  <div class="live-strip">
-    <div class="live-cell"><div class="live-val" id="lv-battles">0</div><div class="live-lbl">Combats</div></div>
-    <div class="live-cell"><div class="live-val" id="lv-wr">0%</div><div class="live-lbl">WR Total</div></div>
-    <div class="live-cell"><div class="live-val" id="lv-wr100">0%</div><div class="live-lbl">WR 100</div></div>
-    <div class="live-cell"><div class="live-val" id="lv-phase">—</div><div class="live-lbl">Phase</div></div>
-    <div class="live-cell"><div class="live-val" id="lv-speed" style="color:var(--text2)">0</div><div class="live-lbl">c/h</div></div>
-  </div>
-  <div class="g2">
-    <div class="card">
-      <div class="card-title">Contrôle entraînement</div>
-      <div class="field"><label>Nombre de combats</label><input type="number" id="t-battles" value="20000" min="500" step="1000"></div>
-      <div class="field"><label>Évaluation tous les N combats</label><input type="number" id="t-ckpt" value="5000" min="2500" step="500" title="Le cerveau est testé (400 combats contre l'heuristique) et n'est gardé que s'il bat son record."></div>
-      <div class="btn-row">
-        <button class="btn btn-blue"  id="btn-start-t" onclick="startTrain()">▶ Démarrer</button>
-        <button class="btn btn-red"   id="btn-stop-t"  onclick="stopTrain()" disabled>■ Arrêter</button>
-      </div>
+<div class="app">
+  <!-- ═══ Barre latérale ═══ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="icon.png" alt="">
+      <div><b>IAASUKA</b><span data-i18n="brand_sub">Bot Pokémon Showdown</span></div>
     </div>
-    <div class="card">
-      <div class="card-title">Dernier résultat</div>
-      <div id="last-res" style="font-family:Orbitron;font-size:26px;font-weight:900;color:var(--text2)">—</div>
-      <div id="last-ckpt" style="font-size:11px;color:var(--text2);margin-top:10px;word-break:break-all;"></div>
-    </div>
-  </div>
-  <div class="sec">Logs en direct</div>
-  <div class="terminal" id="term"></div>
-</div>
-
-<!-- ONLINE -->
-<div class="panel" id="panel-online">
-  <div class="g2">
-    <div class="card">
-      <div class="card-title">Jouer en ligne (IAASUKA)</div>
-      <div class="field"><label>Format</label>
-        <select id="o-fmt" onchange="handleOnlineFormatChange()"></select>
-      </div>
-      <div class="field"><label>Mode</label>
-        <select id="o-mode" onchange="handleOnlineModeChange()">
-          <option value="ladder">Ladder</option>
-          <option value="duel">Duel / Challenge</option>
-        </select>
-      </div>
-      <div class="field" id="o-opponent-wrap" style="display:none;">
-        <label>Pseudo adverse</label>
-        <input type="text" id="o-opponent" placeholder="ex: rei2027">
-        <div id="o-opponent-note" style="font-size:11px;color:var(--text2);margin-top:6px;">Le bot enverra un challenge Showdown avec le format choisi a ce joueur.</div>
-      </div>
-      <div class="field" id="o-fmt-custom-wrap" style="display:none;">
-        <label>ID format personnalisé</label>
-        <input type="text" id="o-fmt-custom" placeholder="ex: ubers, ou, uu, lc, ou gen9nationaldex" oninput="handleOnlineFormatChange()">
-        <div id="o-fmt-custom-note" style="font-size:11px;color:var(--text2);margin-top:6px;">Tu peux taper l’identifiant Showdown exact si le format n’est pas dans la liste.</div>
-      </div>
-      <div class="field" id="o-team-wrap" style="display:none;">
-        <label>Équipe</label>
-        <select id="o-team-preset" onchange="applySelectedTeamPreset()">
-          <option value="">Équipe manuelle</option>
-        </select>
-        <div id="o-team-note" style="font-size:11px;color:var(--text2);margin:6px 0 8px;">Choisis une team sauvegardée ou colle une team Showdown. La team manuelle devient le preset par défaut du tier.</div>
-        <textarea id="o-team" placeholder="Colle ici une team Showdown complète si le format l'exige." oninput="handleManualTeamEdit()"></textarea>
-      </div>
-      <div class="field"><label>Cerveau</label>
-        <select id="o-cp" onchange="syncCheckpointSelection(this.value)"><option value="auto">Auto (FINAL > plus récent)</option></select>
-      </div>
-      <div class="field"><label id="o-n-label">Nombre de combats ladder</label><input type="number" id="o-n" value="10" min="1" max="100"></div>
-      <div class="field"><label>Apprentissage online</label>
-        <select id="o-learn">
-          <option value="1">Activé</option>
-          <option value="0">Désactivé</option>
-        </select>
-        <div id="o-learn-note" style="font-size:11px;color:var(--text2);margin-top:6px;">Activé: le cerveau se met à jour après chaque combat simple. En doubles, l’IA utilise un fallback heuristique sans apprentissage.</div>
-      </div>
-      <div class="field"><label>Username Showdown</label><input type="text" id="o-user" value="IAASUKA"></div>
-      <div class="field"><label>Mot de passe (vide si non enregistré)</label><input type="password" id="o-pass" placeholder="optionnel"></div>
-      <div class="field">
-        <label>Message de début</label>
-        <select id="o-intro-preset" onchange="applyIntroPreset()"></select>
-        <div id="o-intro-note" style="font-size:11px;color:var(--text2);margin:6px 0 8px;">Choisis un message prêt à l’emploi ou personnalise-le. Il sera envoyé une fois au début de chaque match.</div>
-        <textarea id="o-intro" placeholder="Message envoyé au début de chaque match online." style="min-height:96px" oninput="handleIntroMessageEdit()"></textarea>
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-green" id="btn-start-o" onclick="startOnline()">🌐 Lancer</button>
-        <button class="btn btn-blue"  id="btn-stop-o-soft" onclick="stopOnlineAfterBattle()" disabled>⏸ Fin du combat</button>
-        <button class="btn btn-red"   id="btn-stop-o"  onclick="stopOnline()" disabled>■ Arrêter</button>
-      </div>
-      <div id="o-stop-note" style="margin-top:8px;font-size:11px;color:var(--text2);display:none;">Arrêt demandé: le bot s’arrêtera à la fin du combat en cours.</div>
-      <div class="sec" style="margin-top:14px">Logs combat en direct</div>
-      <div class="terminal" id="online-term" style="height:200px"></div>
-    </div>
-    <div class="card">
-      <div class="card-title">Checkpoints disponibles</div>
-      <div id="cp-list" style="max-height:320px;overflow-y:auto;"></div>
-    </div>
-  </div>
-</div>
-
-<!-- STATS -->
-<div class="panel" id="panel-stats">
-  <div class="g3" style="margin-bottom:16px">
-    <div class="card"><div class="card-title">Total combats</div><div class="stat-big" id="s-total">0</div><div class="stat-sub">depuis toujours</div></div>
-    <div class="card"><div class="card-title">Meilleur WR</div><div class="stat-big" id="s-bwr">0%</div><div class="stat-sub">sur une session</div></div>
-    <div class="card"><div class="card-title">Meilleur niveau</div><div class="stat-big" id="s-blvl">0</div><div class="stat-sub">/ 100</div></div>
-  </div>
-  <div class="sec">Détail des résultats</div>
-  <div class="g3" style="margin-bottom:16px">
-    <div class="card" style="border-left:3px solid #00ff88">
-      <div class="card-title">Victoires</div>
-      <div class="stat-big" id="s-wins" style="color:#00ff88">0</div>
-      <div class="stat-sub" id="s-winrate">0%</div>
-    </div>
-    <div class="card" style="border-left:3px solid #ff3366">
-      <div class="card-title">Défaites</div>
-      <div class="stat-big" id="s-losses" style="color:#ff3366">0</div>
-      <div class="stat-sub" id="s-lossrate">0%</div>
-    </div>
-    <div class="card" style="border-left:3px solid #ffcc00">
-      <div class="card-title">Forfaits</div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
-        <div><span id="s-bot-ff-label" style="color:var(--accent3);font-weight:bold">Bot FF:</span> <span class="stat-big" id="s-bot-ff" style="font-size:20px;color:var(--accent3)">0</span></div>
-        <div><span id="s-opp-ff-label" style="color:var(--accent2);font-weight:bold">Adv FF:</span> <span class="stat-big" id="s-opp-ff" style="font-size:20px;color:var(--accent2)">0</span></div>
-      </div>
-    </div>
-  </div>
-  <div class="sec">Historique des sessions</div>
-  <div style="overflow-x:auto">
-    <table class="session-table">
-      <thead><tr><th id="th-date">Date</th><th id="th-battles">Combats</th><th id="th-win">Victoires</th><th id="th-loss">Défaites</th><th id="th-bot-ff">Bot FF</th><th id="th-adv-ff">Adv FF</th><th id="th-wr">WR</th><th id="th-phase">Phase</th><th id="th-level">Niveau</th></tr></thead>
-      <tbody id="s-tbody"><tr><td colspan="9" style="color:var(--text2);padding:16px">Aucune session</td></tr></tbody>
-    </table>
-  </div>
-  <div style="margin-top:18px"><button class="btn btn-red" onclick="resetStats()">🗑 Réinitialiser les stats</button></div>
-</div>
-
-<!-- BATTLE -->
-<div class="panel" id="panel-battle">
-  <div class="battle-topbar">
-    <div class="dot" id="battle-dot"></div>
-    <span id="battle-badge" class="battle-room-badge idle">En attente d'un combat...</span>
-    <span style="flex:1"></span>
-    <span id="battle-status-txt" class="battle-status-big" style="color:var(--text2)">INACTIF</span>
-    <button class="btn btn-blue" id="btn-open-battle" onclick="battleOpenWindow()" disabled style="font-size:9px;padding:8px 20px">⚔ Ouvrir dans le navigateur</button>
-    <button class="btn btn-red" onclick="battleReconnect()" style="font-size:9px;padding:8px 16px">↺</button>
-  </div>
-
-  <div class="g3" style="margin-bottom:16px">
-    <div class="card">
-      <div class="card-title" id="battle-card-number">Combat n°</div>
-      <div class="stat-big" id="bi-num" style="font-size:30px">—</div>
-      <div class="stat-sub" id="bi-room" style="margin-top:6px;word-break:break-all">Aucun match actif</div>
-    </div>
-    <div class="card">
-      <div class="card-title" id="battle-card-score">Score session</div>
-      <div style="font-family:'Orbitron',sans-serif;font-size:22px;font-weight:700;margin-top:4px">
-        <span id="bi-wins" style="color:#00ff88">0</span><span style="color:var(--text2);font-size:16px"> W</span>
-        &nbsp;/&nbsp;
-        <span id="bi-losses" style="color:#ff3366">0</span><span style="color:var(--text2);font-size:16px"> L</span>
-      </div>
-      <div class="stat-sub" id="bi-wr" style="margin-top:6px">Taux de victoire: 0%</div>
-    </div>
-    <div class="card">
-      <div class="card-title" id="battle-card-last-result">Dernier résultat</div>
-      <div class="stat-big" id="bi-result" style="font-size:30px">—</div>
-      <div class="stat-sub" id="bi-result-sub" style="margin-top:6px"></div>
-    </div>
-  </div>
-
-  <!-- HP Bars -->
-  <div class="g2" style="margin-bottom:16px">
-    <div class="card">
-      <div class="card-title" id="p1-name">Joueur 1</div>
-      <div style="margin-bottom:10px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
-          <span id="p1-poke" style="font-size:13px;font-weight:bold">?</span>
-          <span id="p1-hp-txt" style="font-size:12px;color:var(--text2)">?</span>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-page="training"><svg><use href="#i-train"/></svg><span data-i18n="nav_training">Entraînement</span><i class="live" id="live-training" hidden></i></button>
+      <button class="nav-item" data-page="online"><svg><use href="#i-globe"/></svg><span data-i18n="nav_online">Jouer en ligne</span><i class="live" id="live-online" hidden></i></button>
+      <button class="nav-item" data-page="battle"><svg><use href="#i-swords"/></svg><span data-i18n="nav_battle">Combat en direct</span><i class="live" id="live-battle" hidden></i></button>
+      <div class="nav-sep"></div>
+      <button class="nav-item" data-page="brains"><svg><use href="#i-chip"/></svg><span data-i18n="nav_brains">Cerveaux</span></button>
+      <button class="nav-item" data-page="teams"><svg><use href="#i-team"/></svg><span data-i18n="nav_teams">Équipes</span></button>
+      <button class="nav-item" data-page="stats"><svg><use href="#i-chart"/></svg><span data-i18n="nav_stats">Statistiques</span></button>
+    </nav>
+    <div class="side-foot">
+      <button class="brain-card" id="side-brain" data-goto="brains">
+        <div class="ring" id="side-ring"></div>
+        <div>
+          <div class="t" id="side-brain-title" data-i18n="active_brain">Cerveau actif</div>
+          <div class="n" id="side-brain-name">—</div>
+          <div class="m" id="side-brain-meta"></div>
         </div>
-        <div style="height:8px;background:var(--bg3);border-radius:4px;overflow:hidden">
-          <div id="p1-hp-bar" style="height:100%;width:100%;background:var(--accent3);border-radius:4px;transition:width 0.6s ease,background 0.4s"></div>
+      </button>
+      <div class="version" id="app-version"></div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ═══ Barre du haut ═══ -->
+    <header class="topbar">
+      <div>
+        <h1 id="page-title"></h1>
+        <p id="page-sub"></p>
+      </div>
+      <div class="top-actions">
+        <span class="pill" id="pill-training"><i></i><span></span></span>
+        <span class="pill" id="pill-online"><i></i><span></span></span>
+        <div class="menu-wrap">
+          <button class="icon-btn" id="lang-btn" aria-haspopup="true"><svg><use href="#i-lang"/></svg><span id="lang-name"></span><span class="lang-code" id="lang-code"></span></button>
+          <div class="menu" id="lang-menu" role="menu">
+            <div class="menu-title" data-i18n="language">Langue</div>
+            <div id="lang-list"></div>
+            <div class="menu-sep"></div>
+            <button class="menu-item" data-lang="auto"><svg class="check"><use href="#i-check"/></svg><span data-i18n="lang_auto">Langue du système</span><small id="lang-auto-hint"></small></button>
+          </div>
+        </div>
+        <div class="menu-wrap">
+          <button class="icon-btn" id="settings-btn" aria-haspopup="true" data-i18n-title="appearance"><svg><use href="#i-gear"/></svg></button>
+          <div class="menu" id="settings-menu" role="menu">
+            <div class="menu-title" data-i18n="theme">Thème</div>
+            <button class="menu-item" data-theme-opt="dark"><svg class="check"><use href="#i-check"/></svg><span data-i18n="theme_dark">Sombre</span></button>
+            <button class="menu-item" data-theme-opt="oled"><svg class="check"><use href="#i-check"/></svg><span data-i18n="theme_oled">Noir profond</span></button>
+            <button class="menu-item" data-theme-opt="light"><svg class="check"><use href="#i-check"/></svg><span data-i18n="theme_light">Clair</span></button>
+            <button class="menu-item" data-theme-opt="system"><svg class="check"><use href="#i-check"/></svg><span data-i18n="theme_system">Comme le système</span></button>
+            <div class="menu-sep"></div>
+            <div class="menu-title" data-i18n="accent">Couleur</div>
+            <div class="swatches" id="swatches"></div>
+          </div>
         </div>
       </div>
-      <div id="p1-team" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px"></div>
-    </div>
-    <div class="card">
-      <div class="card-title" id="p2-name">Joueur 2</div>
-      <div style="margin-bottom:10px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
-          <span id="p2-poke" style="font-size:13px;font-weight:bold">?</span>
-          <span id="p2-hp-txt" style="font-size:12px;color:var(--text2)">?</span>
-        </div>
-        <div style="height:8px;background:var(--bg3);border-radius:4px;overflow:hidden">
-          <div id="p2-hp-bar" style="height:100%;width:100%;background:var(--accent2);border-radius:4px;transition:width 0.6s ease,background 0.4s"></div>
-        </div>
-      </div>
-      <div id="p2-team" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px"></div>
-    </div>
-  </div>
+    </header>
 
-  <div class="card">
-    <div class="card-title"><span id="battle-card-protocol">Protocole en direct</span> <span id="ws-status" style="font-size:10px;color:var(--text2);margin-left:8px">déconnecté</span></div>
-    <div class="terminal" id="battle-log" style="height:320px"></div>
+    <div class="content">
+
+      <!-- ═══════════════ ENTRAÎNEMENT ═══════════════ -->
+      <section class="page active" id="page-training">
+        <div class="grid two stretch">
+          <div class="card">
+            <div class="card-head">
+              <div><h2 data-i18n="train_title">Entraîner l'IA</h2><p data-i18n="train_desc">L'IA joue des milliers de combats contre des bots sur un serveur local et apprend de ses résultats.</p></div>
+            </div>
+            <div class="form">
+              <div class="row">
+                <div class="field">
+                  <label for="t-battles" data-i18n="train_battles">Nombre de combats</label>
+                  <input class="input" id="t-battles" type="number" min="100" step="1000" value="20000">
+                  <span class="hint" id="t-duration" data-i18n="train_battles_hint">Conseillé : 20 000 ou plus.</span>
+                </div>
+                <div class="field">
+                  <label for="t-eval" data-i18n="train_eval">Évaluer tous les</label>
+                  <select class="select" id="t-eval">
+                    <option value="2500">2 500</option>
+                    <option value="5000" selected>5 000</option>
+                    <option value="10000">10 000</option>
+                  </select>
+                  <span class="hint" data-i18n="train_eval_hint">400 combats de test contre le bot de référence.</span>
+                </div>
+              </div>
+              <div class="steps">
+                <div class="step" id="step-1"><div class="num">1</div><div><b data-i18n="phase_1">Imitation</b><span data-i18n="phase_1_desc">Copie un joueur expert pour partir sur de bonnes bases.</span></div></div>
+                <div class="step" id="step-2"><div class="num">2</div><div><b data-i18n="phase_2">Renforcement</b><span data-i18n="phase_2_desc">Joue contre plusieurs adversaires et s'améliore seul.</span></div></div>
+              </div>
+              <div class="callout info"><svg><use href="#i-info"/></svg><span data-i18n="train_safe">Le meilleur cerveau n'est remplacé que s'il gagne plus souvent à l'évaluation : un entraînement raté ne peut pas l'abîmer.</span></div>
+              <div class="actions">
+                <button class="btn primary lg" id="btn-train-start"><svg><use href="#i-play"/></svg><span data-i18n="start">Démarrer</span></button>
+                <button class="btn danger lg" id="btn-train-stop" disabled><svg><use href="#i-stop"/></svg><span data-i18n="stop">Arrêter</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+              <div class="kpi">
+                <div class="label" data-i18n="kpi_battles">Combats joués</div>
+                <div class="value" id="k-battles">0</div>
+                <div class="sub" id="k-battles-sub">—</div>
+                <div class="progress"><div id="k-progress"></div></div>
+              </div>
+              <div class="kpi">
+                <div class="label" data-i18n="kpi_eval">Dernière évaluation</div>
+                <div class="value" id="k-eval">—</div>
+                <div class="sub" data-i18n="kpi_eval_sub">victoires contre le bot de référence</div>
+              </div>
+              <div class="kpi">
+                <div class="label" data-i18n="kpi_wr100">Victoires (100 derniers)</div>
+                <div class="value" id="k-wr100">—</div>
+                <div class="sub" id="k-wr-total">—</div>
+              </div>
+              <div class="kpi">
+                <div class="label" data-i18n="kpi_speed">Vitesse</div>
+                <div class="value" id="k-speed">—</div>
+                <div class="sub" id="k-elapsed">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h2 data-i18n="chart_title">Progression</h2><p data-i18n="chart_desc">Taux de victoire au fil des combats de la session en cours.</p></div>
+            <div class="legend">
+              <span><i class="sw-line"></i><span data-i18n="chart_series_wr">Victoires (100 derniers combats)</span></span>
+              <span><i class="sw-dot"></i><span data-i18n="chart_series_eval">Évaluation vs bot de référence</span></span>
+            </div>
+          </div>
+          <div class="chart-wrap" id="train-chart"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h2 data-i18n="logs_title">Journal</h2></div>
+            <div class="tools">
+              <div class="segmented" id="log-filter">
+                <button class="sel" data-f="all" data-i18n="logs_all">Tout</button>
+                <button data-f="key" data-i18n="logs_key">Important</button>
+              </div>
+              <button class="btn ghost sm" id="log-clear" data-i18n="clear">Effacer</button>
+            </div>
+          </div>
+          <div class="term" id="train-term"><div class="term-empty" data-i18n="logs_empty_train">Aucune activité. Lance un entraînement pour voir les combats ici.</div></div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ EN LIGNE ═══════════════ -->
+      <section class="page" id="page-online">
+        <div class="grid two">
+          <div class="card">
+            <div class="form">
+              <div class="form-section">
+                <h3 data-i18n="sec_account">Compte Showdown</h3>
+                <div class="row">
+                  <div class="field">
+                    <label for="o-user" data-i18n="username">Pseudo</label>
+                    <input class="input" id="o-user" autocomplete="username" maxlength="18" placeholder="IAASUKA">
+                  </div>
+                  <div class="field">
+                    <label for="o-pass" data-i18n="password">Mot de passe</label>
+                    <div class="input-group">
+                      <input class="input" id="o-pass" type="password" autocomplete="current-password" data-i18n-placeholder="password_ph">
+                      <button type="button" id="o-pass-toggle" data-i18n-title="show_password"><svg><use href="#i-eye"/></svg></button>
+                    </div>
+                  </div>
+                </div>
+                <span class="hint" data-i18n="password_hint">Le mot de passe n'est jamais enregistré sur le disque.</span>
+              </div>
+
+              <div class="form-section">
+                <h3 data-i18n="sec_match">Partie</h3>
+                <div class="field">
+                  <span class="label" data-i18n="mode">Mode</span>
+                  <div class="segmented full" id="o-mode">
+                    <button class="sel" data-v="ladder" data-i18n="mode_ladder">Ladder classé</button>
+                    <button data-v="duel" data-i18n="mode_duel">Défier un joueur</button>
+                  </div>
+                </div>
+                <div class="field" id="o-opponent-wrap" hidden>
+                  <label for="o-opponent" data-i18n="opponent">Pseudo du joueur à défier</label>
+                  <input class="input" id="o-opponent" maxlength="18">
+                  <span class="hint" data-i18n="opponent_hint">Le joueur doit être connecté et accepter le défi.</span>
+                </div>
+                <div class="row">
+                  <div class="field">
+                    <label for="o-fmt" data-i18n="format">Format</label>
+                    <select class="select" id="o-fmt"></select>
+                  </div>
+                  <div class="field">
+                    <label for="o-n" id="o-n-label" data-i18n="n_battles">Nombre de combats</label>
+                    <input class="input" id="o-n" type="number" min="1" max="1000" value="10">
+                  </div>
+                </div>
+                <div class="field" id="o-fmt-custom-wrap" hidden>
+                  <label for="o-fmt-custom" data-i18n="format_custom_id">Identifiant du format</label>
+                  <input class="input" id="o-fmt-custom" placeholder="gen9ou">
+                </div>
+                <div class="field">
+                  <label for="o-cp" data-i18n="brain">Cerveau</label>
+                  <select class="select" id="o-cp"></select>
+                </div>
+              </div>
+
+              <div class="form-section" id="o-team-wrap" hidden>
+                <h3 data-i18n="sec_team">Équipe</h3>
+                <div class="field">
+                  <label for="o-team-preset" data-i18n="saved_team">Équipe enregistrée</label>
+                  <select class="select" id="o-team-preset"></select>
+                </div>
+                <div class="field">
+                  <label for="o-team" data-i18n="team_paste">Équipe au format Showdown</label>
+                  <textarea class="textarea code" id="o-team" style="min-height:160px" spellcheck="false" data-i18n-placeholder="team_ph"></textarea>
+                  <span class="hint" id="o-team-note"></span>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <h3 data-i18n="sec_options">Options</h3>
+                <label class="switch-row">
+                  <div><b data-i18n="learn_online">Apprendre pendant les combats</b><span data-i18n="learn_online_desc">Les progrès vont dans une copie du cerveau ; l'original reste intact.</span></div>
+                  <span class="switch"><input type="checkbox" id="o-learn" checked><i></i></span>
+                </label>
+                <div class="field">
+                  <label for="o-intro-preset" data-i18n="intro">Message de début de combat</label>
+                  <select class="select" id="o-intro-preset"></select>
+                  <textarea class="textarea" id="o-intro" rows="2" maxlength="300"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="card">
+              <div class="session-state" id="o-state">
+                <div class="big-dot"><svg><use href="#i-globe"/></svg></div>
+                <div><b id="o-state-title"></b><span id="o-state-sub"></span></div>
+              </div>
+              <div class="mini-stats">
+                <div><small data-i18n="battles">Combats</small><b id="o-battles">0</b></div>
+                <div><small data-i18n="wins">Victoires</small><b id="o-wins">0</b></div>
+                <div><small data-i18n="losses">Défaites</small><b id="o-losses">0</b></div>
+                <div><small data-i18n="winrate">Taux</small><b id="o-wr">—</b></div>
+              </div>
+              <div class="actions">
+                <button class="btn primary lg" id="btn-online-start"><svg><use href="#i-play"/></svg><span data-i18n="launch">Lancer</span></button>
+                <button class="btn lg" id="btn-online-soft" disabled><svg><use href="#i-pause"/></svg><span data-i18n="stop_after">Après ce combat</span></button>
+                <button class="btn danger lg" id="btn-online-stop" disabled><svg><use href="#i-stop"/></svg><span data-i18n="stop_now">Arrêter</span></button>
+              </div>
+              <div class="callout warn" id="o-stop-note" style="margin-top:14px" hidden><svg><use href="#i-warn"/></svg><span data-i18n="stop_after_note">Le bot s'arrêtera à la fin du combat en cours.</span></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div><h2 data-i18n="logs_title">Journal</h2></div>
+                <div class="tools"><button class="btn sm" data-goto="battle"><svg><use href="#i-swords"/></svg><span data-i18n="watch_battle">Voir le combat</span></button></div>
+              </div>
+              <div class="term short" id="online-term"><div class="term-empty" data-i18n="logs_empty_online">Rien pour l'instant. Lance une session pour voir les combats ici.</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ COMBAT EN DIRECT ═══════════════ -->
+      <section class="page" id="page-battle">
+        <div class="card">
+          <div class="card-head">
+            <div><h2 id="b-title"></h2><p id="b-room"></p></div>
+            <div class="tools">
+              <button class="btn sm" id="b-reconnect"><svg><use href="#i-refresh"/></svg><span data-i18n="reconnect">Reconnecter</span></button>
+              <button class="btn primary sm" id="b-open" disabled><svg><use href="#i-ext"/></svg><span data-i18n="open_showdown">Ouvrir sur Showdown</span></button>
+            </div>
+          </div>
+          <div class="versus">
+            <div class="fighter me">
+              <div class="who" data-i18n="side_bot">Ton bot</div>
+              <div class="player" id="p1-name">—</div>
+              <div class="mon" id="p1-poke">—</div>
+              <div class="hp"><div id="p1-hp"></div></div>
+              <div class="hp-text"><span data-i18n="hp">PV</span><span id="p1-hp-txt">—</span></div>
+              <div class="pips" id="p1-team"></div>
+            </div>
+            <div class="vs-mark">VS</div>
+            <div class="fighter">
+              <div class="who" data-i18n="side_opp">Adversaire</div>
+              <div class="player" id="p2-name">—</div>
+              <div class="mon" id="p2-poke">—</div>
+              <div class="hp"><div id="p2-hp"></div></div>
+              <div class="hp-text"><span data-i18n="hp">PV</span><span id="p2-hp-txt">—</span></div>
+              <div class="pips" id="p2-team"></div>
+            </div>
+          </div>
+          <div class="callout" id="b-result" style="margin-top:16px" hidden></div>
+        </div>
+        <div class="grid two">
+          <div class="card">
+            <div class="card-head"><div><h2 data-i18n="battle_log">Déroulé du combat</h2></div><span class="badge" id="b-ws"></span></div>
+            <div class="term" id="battle-log"><div class="term-empty" data-i18n="battle_none">Aucun combat en cours. Lance une session en ligne : le combat s'affichera ici automatiquement.</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h2 data-i18n="session">Session en cours</h2></div></div>
+            <div class="mini-stats" style="margin-top:0">
+              <div><small data-i18n="battles">Combats</small><b id="b-battles">0</b></div>
+              <div><small data-i18n="wins">Victoires</small><b id="b-wins">0</b></div>
+              <div><small data-i18n="losses">Défaites</small><b id="b-losses">0</b></div>
+              <div><small data-i18n="winrate">Taux</small><b id="b-wr">—</b></div>
+            </div>
+            <p class="small muted" data-i18n="battle_help">Le combat est suivi en direct depuis le serveur officiel. Les PV de l'adversaire sont en pourcentage, comme dans le jeu.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ CERVEAUX ═══════════════ -->
+      <section class="page" id="page-brains">
+        <div class="callout info"><svg><use href="#i-info"/></svg><span data-i18n="brains_help">Le niveau d'un cerveau v3 est son taux de victoire mesuré sur 400 combats contre le bot de référence. 50 = aussi fort que lui.</span></div>
+        <div class="brain-list" id="brain-list"></div>
+        <details class="legacy" id="legacy-wrap" hidden>
+          <summary><svg><use href="#i-chev"/></svg><span id="legacy-title"></span></summary>
+          <div class="legacy-body">
+            <p class="small muted" data-i18n="legacy_desc">Cerveaux de l'ancienne IA (v2). Ils fonctionnent encore mais sont beaucoup plus faibles.</p>
+            <div class="table-wrap"><table>
+              <thead><tr><th data-i18n="col_name">Nom</th><th class="num" data-i18n="col_level">Niveau</th><th data-i18n="col_date">Date</th><th></th></tr></thead>
+              <tbody id="legacy-body"></tbody>
+            </table></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ═══════════════ ÉQUIPES ═══════════════ -->
+      <section class="page" id="page-teams">
+        <div class="grid side">
+          <div class="card">
+            <div class="form">
+              <div class="field">
+                <label for="tm-fmt" data-i18n="format">Format</label>
+                <select class="select" id="tm-fmt"></select>
+              </div>
+              <div class="field" id="tm-fmt-custom-wrap" hidden>
+                <label for="tm-fmt-custom" data-i18n="format_custom_id">Identifiant du format</label>
+                <input class="input" id="tm-fmt-custom" placeholder="gen9ou">
+              </div>
+              <button class="btn" id="tm-new"><svg><use href="#i-plus"/></svg><span data-i18n="team_new">Nouvelle équipe</span></button>
+              <div class="team-list" id="tm-list"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div><h2 id="tm-editor-title"></h2><p data-i18n="team_editor_desc">Colle l'export de ton équipe depuis le teambuilder de Showdown.</p></div>
+            </div>
+            <div class="form">
+              <div class="field">
+                <label for="tm-name" data-i18n="team_name">Nom de l'équipe</label>
+                <input class="input" id="tm-name" maxlength="60">
+              </div>
+              <div class="field">
+                <label for="tm-team" data-i18n="team_paste">Équipe au format Showdown</label>
+                <textarea class="textarea code" id="tm-team" spellcheck="false" data-i18n-placeholder="team_ph"></textarea>
+                <span class="hint" id="tm-count"></span>
+              </div>
+              <label class="check-line"><input type="checkbox" id="tm-default"><span data-i18n="team_default">Équipe par défaut pour ce format</span></label>
+              <div class="actions">
+                <button class="btn primary" id="tm-save"><svg><use href="#i-check"/></svg><span data-i18n="save">Enregistrer</span></button>
+                <button class="btn danger" id="tm-delete" hidden><svg><use href="#i-trash"/></svg><span data-i18n="delete">Supprimer</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ STATISTIQUES ═══════════════ -->
+      <section class="page" id="page-stats">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div class="segmented" id="stats-src">
+            <button class="sel" data-v="online" data-i18n="stats_online">En ligne</button>
+            <button data-v="training" data-i18n="stats_training">Entraînement</button>
+          </div>
+          <button class="btn ghost sm" id="stats-reset"><svg><use href="#i-trash"/></svg><span data-i18n="reset_stats">Réinitialiser</span></button>
+        </div>
+        <div class="kpis five">
+          <div class="kpi"><div class="label" data-i18n="battles">Combats</div><div class="value" id="s-total">0</div></div>
+          <div class="kpi"><div class="label" data-i18n="wins">Victoires</div><div class="value" id="s-wins">0</div><div class="sub" id="s-wins-sub"></div></div>
+          <div class="kpi"><div class="label" data-i18n="losses">Défaites</div><div class="value" id="s-losses">0</div><div class="sub" id="s-losses-sub"></div></div>
+          <div class="kpi"><div class="label" data-i18n="best_session">Meilleure session</div><div class="value" id="s-best">—</div><div class="sub" data-i18n="best_session_sub">taux de victoire</div></div>
+          <div class="kpi"><div class="label" data-i18n="forfeits">Forfaits</div><div class="value" id="s-ff">0</div><div class="sub" id="s-ff-sub"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2 data-i18n="sessions_history">Historique des sessions</h2></div></div>
+          <div class="table-wrap"><table>
+            <thead><tr>
+              <th data-i18n="col_date">Date</th>
+              <th class="num" data-i18n="battles">Combats</th>
+              <th class="num" data-i18n="wins">Victoires</th>
+              <th class="num" data-i18n="losses">Défaites</th>
+              <th class="num" data-i18n="winrate">Taux</th>
+              <th class="num" data-i18n="col_level">Niveau</th>
+            </tr></thead>
+            <tbody id="s-body"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<div class="update" id="upd" hidden>
+  <div class="u-head"><svg><use href="#i-update"/></svg><span data-i18n="upd_title">Mise à jour disponible</span><span class="badge accent" id="upd-version"></span></div>
+  <p id="upd-msg" data-i18n="upd_msg">Tes cerveaux, statistiques et équipes sont conservés.</p>
+  <div class="progress" id="upd-bar" hidden style="margin:-4px 0 12px"><div id="upd-fill"></div></div>
+  <div class="actions" style="justify-content:flex-end">
+    <button class="btn ghost sm" id="upd-later" data-i18n="upd_later">Plus tard</button>
+    <button class="btn primary sm" id="upd-install" data-i18n="upd_install">Installer et redémarrer</button>
   </div>
 </div>
 
-<!-- TEAMS -->
-<div class="panel" id="panel-teams">
-  <div class="teams-manager-grid">
-    <div class="card teams-editor">
-      <div class="card-title">Gestion des équipes</div>
-      <div class="field">
-        <label>Format</label>
-        <select id="tm-fmt" onchange="handleTeamManagerFormatChange()"></select>
-      </div>
-      <div class="field" id="tm-fmt-custom-wrap" style="display:none;">
-        <label>ID format personnalisé</label>
-        <input type="text" id="tm-fmt-custom" placeholder="ex: gen9nationaldex" oninput="handleTeamManagerFormatChange()">
-      </div>
-      <div class="field">
-        <label>Nom de la team</label>
-        <input type="text" id="tm-name" placeholder="ex: Balance ladder">
-      </div>
-      <div class="field">
-        <label>Équipe</label>
-        <textarea id="tm-team" placeholder="Colle ici une team Showdown complète si le format l'exige."></textarea>
-      </div>
-      <div class="field">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="checkbox" id="tm-default">
-          Définir comme team par défaut pour ce format
-        </label>
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-green" onclick="saveManagedTeam()">💾 Enregistrer</button>
-        <button class="btn btn-blue" onclick="resetTeamEditor()">✚ Nouvelle</button>
-      </div>
-      <div id="tm-note" class="teams-note">Crée plusieurs équipes par format, choisis celle par défaut, puis supprime celles que tu ne veux plus.</div>
-    </div>
-    <div class="card">
-      <div class="card-title">Équipes sauvegardées</div>
-      <div id="tm-list" class="teams-list"></div>
-    </div>
-  </div>
-</div>
-
-</div><!-- content -->
-<div class="notif" id="notif"></div>
-
-<script>
-const API = '/api';
-const AUTO_CP = 'auto';
-let logOffset = 0;
-let curTab = 'training';
-let selCp = AUTO_CP;
-let checkpointCache = [];
-let lastStatus = null;
-let teamsCache = {};
-let teamLibrary = { formats: {}, flat: {} };
-let teamSaveTimer = null;
-let lastSavedTeamSignature = '';
-let currentTeamEditId = '';
-
-const CUSTOM_FORMAT_VALUE = '__custom__';
-const CUSTOM_INTRO_VALUE = '__custom_intro__';
-const LEGACY_INTRO_MESSAGES = [
-  'GLHF, I am an AI created by Rei. My goal is to train by playing against players. If possible, please add me on Discord to give feedback: rei2027.',
-  'GLHF, I am an AI created by Rei. My goal is to train by playing against players. For any questions, their Discord is: rei2027.',
-  'GLHF, I am an AI created by Rei. My goal is to train by playing against players. If possible, please add me on Discord to give feedback: rei2027. Commands: !help',
-  'GLHF, I am an AI created by Rei. My goal is to train by playing against players. For any questions, their Discord is: rei2027. Commands: !help',
-  'GLHF, I am an AI created by Rei. I am training by playing on ladder. Feedback on Discord: rei2027. Commands: !help',
-];
-const ONLINE_INTRO_PRESETS = [
-  {
-    id: 'feedback',
-    label: 'Feedback Discord',
-    text: 'GLHF, I am an AI created by Rei. My goal is to train by playing against players. If possible, please add me on Discord to give feedback: rei2027. Commands: $help',
-  },
-  {
-    id: 'classic',
-    label: 'Info Discord',
-    text: 'GLHF, I am an AI created by Rei. My goal is to train by playing against players. For any questions, their Discord is: rei2027. Commands: $help',
-  },
-  {
-    id: 'short',
-    label: 'Court',
-    text: 'GLHF, I am an AI created by Rei. I am training by playing on ladder. Feedback on Discord: rei2027. Commands: $help',
-  },
-  {
-    id: 'none',
-    label: 'Aucun message',
-    text: '',
-  },
-];
-const ONLINE_FORMAT_GROUPS = [
-  {
-    label: 'Gen 9',
-    options: [
-      ['gen9randombattle', 'Gen 9 Random Battle'],
-      ['gen9randomdoublesbattle', 'Gen 9 Random Doubles Battle'],
-      ['gen9ou', 'Gen 9 OU'],
-      ['gen9ubers', 'Gen 9 Ubers'],
-      ['gen9uu', 'Gen 9 UU'],
-      ['gen9ru', 'Gen 9 RU'],
-      ['gen9nu', 'Gen 9 NU'],
-      ['gen9pu', 'Gen 9 PU'],
-      ['gen9lc', 'Gen 9 LC'],
-      ['gen9monotype', 'Gen 9 Monotype'],
-      ['gen9anythinggoes', 'Gen 9 Anything Goes'],
-      ['gen91v1', 'Gen 9 1v1'],
-      ['gen9doublesou', 'Gen 9 Doubles OU'],
-      ['gen9doublesubers', 'Gen 9 Doubles Ubers'],
-      ['gen9vgc2024regh', 'Gen 9 VGC 2024 Reg H'],
-      ['gen9vgc2026regf', 'Gen 9 VGC 2026 Reg F'],
-      ['gen9vgc2026regi', 'Gen 9 VGC 2026 Reg I'],
-    ],
-  },
-  {
-    label: 'National Dex',
-    options: [
-      ['gen9nationaldex', 'Gen 9 National Dex'],
-      ['gen9nationaldexubers', 'Gen 9 National Dex Ubers'],
-      ['gen9nationaldexuu', 'Gen 9 National Dex UU'],
-      ['gen9nationaldexmonotype', 'Gen 9 National Dex Monotype'],
-      ['gen9nationaldexdoubles', 'Gen 9 National Dex Doubles'],
-      ['gen9nationaldexag', 'Gen 9 National Dex AG'],
-    ],
-  },
-  {
-    label: 'Autres Metas',
-    options: [
-      ['gen9almostanyability', 'Gen 9 Almost Any Ability'],
-      ['gen9balancedhackmons', 'Gen 9 Balanced Hackmons'],
-      ['gen9godlygift', 'Gen 9 Godly Gift'],
-      ['gen9mixandmega', 'Gen 9 Mix and Mega'],
-      ['gen9sharedpower', 'Gen 9 Shared Power'],
-      ['gen9stabmons', 'Gen 9 STABmons'],
-    ],
-  },
-  {
-    label: 'Past Gens Random',
-    options: [
-      ['gen8randombattle', 'Gen 8 Random Battle'],
-      ['gen7randombattle', 'Gen 7 Random Battle'],
-      ['gen6randombattle', 'Gen 6 Random Battle'],
-      ['gen5randombattle', 'Gen 5 Random Battle'],
-      ['gen4randombattle', 'Gen 4 Random Battle'],
-      ['gen3randombattle', 'Gen 3 Random Battle'],
-      ['gen2randombattle', 'Gen 2 Random Battle'],
-      ['gen1randombattle', 'Gen 1 Random Battle'],
-    ],
-  },
-  {
-    label: 'Past Gens OU',
-    options: [
-      ['gen8ou', 'Gen 8 OU'],
-      ['gen7ou', 'Gen 7 OU'],
-      ['gen6ou', 'Gen 6 OU'],
-      ['gen5ou', 'Gen 5 OU'],
-      ['gen4ou', 'Gen 4 OU'],
-      ['gen3ou', 'Gen 3 OU'],
-      ['gen2ou', 'Gen 2 OU'],
-      ['gen1ou', 'Gen 1 OU'],
-      ['gen8doublesou', 'Gen 8 Doubles OU'],
-      ['gen7doublesou', 'Gen 7 Doubles OU'],
-      ['gen6doublesou', 'Gen 6 Doubles OU'],
-    ],
-  },
-];
-
-function findKnownOnlineFormat(value) {
-  return ONLINE_FORMAT_GROUPS.flatMap(group => group.options).find(([id]) => id === value) || null;
-}
-
-function populateFormatSelector(selectId, customInputId, preferred = 'gen9randombattle') {
-  const sel = document.getElementById(selectId);
-  const customInput = document.getElementById(customInputId);
-  if (!sel) return;
-  const current = preferred || 'gen9randombattle';
-  sel.innerHTML = '';
-  ONLINE_FORMAT_GROUPS.forEach(group => {
-    const optgroup = document.createElement('optgroup');
-    optgroup.label = group.label;
-    group.options.forEach(([id, label]) => {
-      const option = document.createElement('option');
-      option.value = id;
-      option.textContent = label;
-      optgroup.appendChild(option);
-    });
-    sel.appendChild(optgroup);
-  });
-  const customOption = document.createElement('option');
-  customOption.value = CUSTOM_FORMAT_VALUE;
-  customOption.textContent = getTranslation('custom_format_option');
-  sel.appendChild(customOption);
-  if (findKnownOnlineFormat(current)) {
-    sel.value = current;
-  } else {
-    sel.value = CUSTOM_FORMAT_VALUE;
-    if (customInput) customInput.value = current && current !== CUSTOM_FORMAT_VALUE ? current : '';
-  }
-}
-
-function populateOnlineFormats(preferred = 'gen9randombattle') {
-  populateFormatSelector('o-fmt', 'o-fmt-custom', preferred || getSelectedOnlineFormat() || 'gen9randombattle');
-}
-
-function populateTeamManagerFormats(preferred = '') {
-  populateFormatSelector('tm-fmt', 'tm-fmt-custom', preferred || getSelectedTeamManagerFormat() || getSelectedOnlineFormat() || 'gen9ou');
-}
-
-function getSelectedFormatValue(selectId, customInputId) {
-  const value = document.getElementById(selectId)?.value || '';
-  if (value === CUSTOM_FORMAT_VALUE) return (document.getElementById(customInputId)?.value || '').trim();
-  return value;
-}
-
-function getSelectedOnlineFormat() {
-  return getSelectedFormatValue('o-fmt', 'o-fmt-custom');
-}
-
-function getSelectedTeamManagerFormat() {
-  return getSelectedFormatValue('tm-fmt', 'tm-fmt-custom');
-}
-
-function getSelectedOnlineMode() {
-  return document.getElementById('o-mode')?.value || 'ladder';
-}
-
-function normalizeIntroMessageText(message) {
-  return (message ?? '').replace(/Commands:\s*!help/gi, 'Commands: $help');
-}
-
-function getStoredIntroMessage() {
-  const stored = localStorage.getItem('online_intro_message');
-  if (stored === null || LEGACY_INTRO_MESSAGES.includes(stored)) return ONLINE_INTRO_PRESETS[0].text;
-  return normalizeIntroMessageText(stored);
-}
-
-function detectIntroPreset(message) {
-  const normalized = normalizeIntroMessageText(message);
-  return ONLINE_INTRO_PRESETS.find(preset => preset.text === normalized)?.id || CUSTOM_INTRO_VALUE;
-}
-
-function persistIntroMessage() {
-  const message = normalizeIntroMessageText(document.getElementById('o-intro')?.value ?? '');
-  const preset = document.getElementById('o-intro-preset')?.value ?? CUSTOM_INTRO_VALUE;
-  localStorage.setItem('online_intro_message', message);
-  localStorage.setItem('online_intro_preset', preset);
-}
-
-function populateIntroPresets() {
-  const sel = document.getElementById('o-intro-preset');
-  const area = document.getElementById('o-intro');
-  if (!sel || !area) return;
-  sel.innerHTML = '';
-  ONLINE_INTRO_PRESETS.forEach(preset => {
-    const option = document.createElement('option');
-    option.value = preset.id;
-    option.textContent = preset.label;
-    sel.appendChild(option);
-  });
-  const customOption = document.createElement('option');
-  customOption.value = CUSTOM_INTRO_VALUE;
-  customOption.textContent = getTranslation('custom_option');
-  sel.appendChild(customOption);
-
-  const storedMessage = getStoredIntroMessage();
-  const storedPreset = localStorage.getItem('online_intro_preset') || detectIntroPreset(storedMessage);
-  area.value = storedMessage;
-  sel.value = ONLINE_INTRO_PRESETS.some(preset => preset.id === storedPreset) ? storedPreset : detectIntroPreset(storedMessage);
-  if (!sel.value) sel.value = CUSTOM_INTRO_VALUE;
-  persistIntroMessage();
-}
-
-function applyIntroPreset() {
-  const sel = document.getElementById('o-intro-preset');
-  const area = document.getElementById('o-intro');
-  if (!sel || !area) return;
-  if (sel.value !== CUSTOM_INTRO_VALUE) {
-    const preset = ONLINE_INTRO_PRESETS.find(item => item.id === sel.value);
-    if (preset) area.value = preset.text;
-  }
-  persistIntroMessage();
-}
-
-function handleIntroMessageEdit() {
-  const sel = document.getElementById('o-intro-preset');
-  const area = document.getElementById('o-intro');
-  if (!sel || !area) return;
-  sel.value = detectIntroPreset(area.value);
-  persistIntroMessage();
-}
-
-function normalizeCheckpointValue(value) {
-  return value && value !== '' ? value : AUTO_CP;
-}
-
-function syncCheckpointSelection(value) {
-  selCp = normalizeCheckpointValue(value);
-  const sel = document.getElementById('o-cp');
-  if (sel && sel.value !== selCp) sel.value = selCp;
-  document.querySelectorAll('.cp-item').forEach(item => {
-    item.classList.toggle('sel', item.dataset.cp === selCp);
-  });
-  updateDisplayedBotLevel();
-}
-
-function renderCheckpointOptions(checkpoints) {
-  checkpointCache = Array.isArray(checkpoints) ? checkpoints.slice() : [];
-  const fillCheckpointSelect = (selectId, currentValue) => {
-    const sel = document.getElementById(selectId);
-    if (!sel) return normalizeCheckpointValue(currentValue);
-    const prev = normalizeCheckpointValue(sel.value || currentValue);
-    sel.innerHTML = '';
-    const auto = document.createElement('option');
-    auto.value = AUTO_CP;
-    auto.textContent = getTranslation('auto_checkpoint');
-    sel.appendChild(auto);
-    checkpoints.forEach(c => {
-      const option = document.createElement('option');
-      option.value = c.path;
-      const hasWr = c.wr !== null && c.wr !== undefined && Number.isFinite(Number(c.wr));
-      option.textContent = hasWr
-        ? `${c.name} · Nv.${c.level || 0} · ${Number(c.wr).toFixed(1)}% WR`
-        : `${c.name} · Nv.${c.level || 0}`;
-      sel.appendChild(option);
-    });
-    sel.value = checkpoints.some(c => c.path === prev) ? prev : AUTO_CP;
-    return sel.value;
-  };
-
-  const onlineValue = fillCheckpointSelect('o-cp', selCp);
-  syncCheckpointSelection(onlineValue || AUTO_CP);
-}
-
-function resolveSelectedBrain(value = selCp) {
-  const normalized = normalizeCheckpointValue(value);
-  if (!checkpointCache.length) return null;
-  if (normalized === AUTO_CP) return checkpointCache.find(c => c.is_auto) || checkpointCache[0] || null;
-  return checkpointCache.find(c => c.path === normalized || c.name === normalized) || null;
-}
-
-function setBotLevelDisplay(level, metaText) {
-  const safeLevel = Math.max(0, Math.min(100, Math.round(Number(level) || 0)));
-  document.getElementById('lvl-val').textContent = safeLevel;
-  document.getElementById('lvl-bar').style.width = safeLevel + '%';
-  document.getElementById('lvl-meta').textContent = metaText || getTranslation('level_unavailable');
-}
-
-function formatBrainMeta(brain, prefix) {
-  if (!brain) return getTranslation('no_brain');
-  const hasWr = brain.wr !== null && brain.wr !== undefined && Number.isFinite(Number(brain.wr));
-  const wrText = hasWr ? ` · WR ${Number(brain.wr).toFixed(1)}%` : '';
-  if (brain.source === 'training') return `${getTranslation('training_running_brain')}${wrText}`;
-  return `${prefix}${brain.name || getTranslation('no_brain')}${wrText}`;
-}
-
-function updateDisplayedBotLevel(status = lastStatus) {
-  if (status) lastStatus = status;
-  const activeBrain = lastStatus?.active_brain || null;
-  if (activeBrain) {
-    const prefix = activeBrain.source === 'online' ? getTranslation('online_prefix') : '';
-    setBotLevelDisplay(activeBrain.level, formatBrainMeta(activeBrain, prefix));
-    return;
-  }
-  const selectedBrain = resolveSelectedBrain(selCp) || lastStatus?.default_brain || null;
-  const prefix = normalizeCheckpointValue(selCp) === AUTO_CP ? getTranslation('auto_prefix') : getTranslation('selected_prefix');
-  setBotLevelDisplay(selectedBrain?.level || 0, formatBrainMeta(selectedBrain, prefix));
-}
-
-function formatNeedsTeam(fmt) {
-  const value = (fmt || '').toLowerCase();
-  return !!value && !['random', 'battlefactory', 'challengecup', 'hackmonscup'].some(token => value.includes(token));
-}
-
-function normalizeFormatKey(fmt) {
-  const value = (fmt || '').trim().toLowerCase();
-  if (!value) return '';
-  return value.replace(/^gen\d+/, '') || value;
-}
-
-function setTeamLibrary(payload) {
-  if (payload && typeof payload === 'object' && payload.formats) {
-    teamLibrary = { formats: payload.formats || {}, flat: payload.flat || {} };
-    teamsCache = teamLibrary.flat;
-    return;
-  }
-
-  const flat = payload && typeof payload === 'object' ? payload : {};
-  teamsCache = flat;
-  teamLibrary = { formats: {}, flat };
-  Object.entries(flat).forEach(([formatKey, teamText]) => {
-    teamLibrary.formats[formatKey] = {
-      default: 'default',
-      teams: [{ id: 'default', name: `Preset ${String(formatKey).toUpperCase()}`, team: String(teamText || ''), is_default: true }],
-    };
-  });
-}
-
-function getTeamBucket(fmt) {
-  return teamLibrary.formats?.[normalizeFormatKey(fmt)] || null;
-}
-
-function getTeamsForFormat(fmt) {
-  return getTeamBucket(fmt)?.teams || [];
-}
-
-function getTeamEntry(fmt, teamId) {
-  return getTeamsForFormat(fmt).find(entry => entry.id === teamId) || null;
-}
-
-function getDefaultTeamEntry(fmt) {
-  const bucket = getTeamBucket(fmt);
-  if (!bucket) return null;
-  return (bucket.teams || []).find(entry => entry.id === bucket.default || entry.is_default) || bucket.teams?.[0] || null;
-}
-
-function escapeHtml(value) {
-  return String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function suggestedTeamKey(fmt) {
-  const value = (fmt || '').toLowerCase();
-  const keys = Object.keys(teamsCache);
-  const compact = value.replace(/^gen\d+/, '');
-  if (keys.includes(compact)) return compact;
-  const direct = keys.find(key => compact.includes(key.toLowerCase()) || key.toLowerCase().includes(compact));
-  if (direct) return direct;
-  if (value.includes('vgc')) return keys.find(key => key.toLowerCase().includes('vgc')) || '';
-  if (value.includes('uber')) return keys.find(key => ['ubers', 'uber'].includes(key.toLowerCase())) || '';
-  return '';
-}
-
-function renderTeamPresets() {
-  const sel = document.getElementById('o-team-preset');
-  if (!sel) return;
-  const format = getSelectedOnlineFormat();
-  const formatTeams = getTeamsForFormat(format);
-  const previous = sel.value;
-  sel.innerHTML = `<option value="">${getTranslation('manual_team')}</option>`;
-  formatTeams.forEach(entry => {
-    const o = document.createElement('option');
-    o.value = entry.id;
-    o.textContent = entry.is_default ? `${entry.name} · défaut` : entry.name;
-    sel.appendChild(o);
-  });
-  if (formatTeams.some(entry => entry.id === previous)) {
-    sel.value = previous;
-    return;
-  }
-  const defaultEntry = getDefaultTeamEntry(format);
-  if (defaultEntry) sel.value = defaultEntry.id;
-}
-
-function applySelectedTeamPreset(force = true) {
-  const preset = document.getElementById('o-team-preset');
-  const teamField = document.getElementById('o-team');
-  const entry = getTeamEntry(getSelectedOnlineFormat(), preset?.value || '');
-  if (!entry) return;
-  if (force || !teamField.value.trim()) teamField.value = entry.team;
-  lastSavedTeamSignature = `${getSelectedOnlineFormat()}::${teamField.value.trim()}`;
-}
-
-function handleManualTeamEdit() {
-  const preset = document.getElementById('o-team-preset');
-  const teamField = document.getElementById('o-team');
-  if (!preset || !teamField) return;
-  const entry = getTeamEntry(getSelectedOnlineFormat(), preset.value);
-  if (preset.value && (!entry || entry.team !== teamField.value)) preset.value = '';
-  scheduleTeamSave();
-}
-
-function scheduleTeamSave() {
-  clearTimeout(teamSaveTimer);
-  const format = getSelectedOnlineFormat();
-  const team = document.getElementById('o-team')?.value.trim() || '';
-  if (!formatNeedsTeam(format) || !team) return;
-  teamSaveTimer = setTimeout(() => saveManualTeamAsDefault(format, team), 700);
-}
-
-async function saveManualTeamAsDefault(format, team) {
-  const signature = `${format}::${team}`;
-  if (!team || signature === lastSavedTeamSignature) return;
-  const defaultEntry = getDefaultTeamEntry(format);
-  const r = await fetch(`${API}/teams`, {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({
-      format,
-      team,
-      team_id: defaultEntry?.id || 'default',
-      name: defaultEntry?.name || `Preset ${normalizeFormatKey(format).toUpperCase()}`,
-      set_default: true,
-    })
-  }).then(r=>r.json()).catch(()=>({}));
-  if (!r.ok || !r.key) return;
-  setTeamLibrary(r.teams || r);
-  renderTeamPresets();
-  const preset = document.getElementById('o-team-preset');
-  if (preset && r.team_id) preset.value = r.team_id;
-  lastSavedTeamSignature = signature;
-  renderManagedTeams();
-}
-
-function handleOnlineFormatChange() {
-  const rawValue = document.getElementById('o-fmt')?.value || '';
-  const customWrap = document.getElementById('o-fmt-custom-wrap');
-  if (customWrap) customWrap.style.display = rawValue === CUSTOM_FORMAT_VALUE ? 'block' : 'none';
-  const fmt = getSelectedOnlineFormat();
-  const needsTeam = formatNeedsTeam(fmt);
-  const wrap = document.getElementById('o-team-wrap');
-  const note = document.getElementById('o-team-note');
-  const teamField = document.getElementById('o-team');
-  const preset = document.getElementById('o-team-preset');
-  if (!fmt) {
-    if (wrap) wrap.style.display = 'none';
-    if (note) note.textContent = getTranslation('team_note_enter_format');
-    return;
-  }
-  renderTeamPresets();
-  if (wrap) wrap.style.display = needsTeam ? 'block' : 'none';
-  if (!needsTeam) {
-    if (note) note.textContent = getTranslation('team_note_no_team');
-    return;
-  }
-  const defaultEntry = getDefaultTeamEntry(fmt);
-  const suggestedKey = defaultEntry ? '' : suggestedTeamKey(fmt);
-  const fallbackEntry = suggestedKey ? getDefaultTeamEntry(suggestedKey) : null;
-  if ((defaultEntry || fallbackEntry) && teamField && !teamField.value.trim()) {
-    if (defaultEntry) {
-      if (preset) preset.value = defaultEntry.id;
-      applySelectedTeamPreset(true);
-    } else {
-      teamField.value = fallbackEntry.team;
-      if (preset) preset.value = '';
-    }
-  }
-  if (note) {
-    note.textContent = defaultEntry
-      ? `Team par défaut: ${defaultEntry.name}.`
-      : suggestedKey && teamsCache[suggestedKey]
-      ? `${getTranslation('team_note_suggested_prefix')} ${suggestedKey.toUpperCase()}. ${getTranslation('team_note_suggested_suffix')}`
-      : getTranslation('team_note_required');
-  }
-}
-
-function handleOnlineModeChange() {
-  const mode = getSelectedOnlineMode();
-  const opponentWrap = document.getElementById('o-opponent-wrap');
-  const countLabel = document.getElementById('o-n-label');
-  if (opponentWrap) opponentWrap.style.display = mode === 'duel' ? 'block' : 'none';
-  if (countLabel) countLabel.textContent = mode === 'duel' ? getTranslation('duel_count') : getTranslation('online_battles_label');
-}
-
-async function loadTeams() {
-  const payload = await fetch(`${API}/teams`).then(r=>r.json()).catch(()=>({}));
-  setTeamLibrary(payload);
-  renderTeamPresets();
-  populateTeamManagerFormats();
-  renderManagedTeams();
-  handleOnlineFormatChange();
-  handleOnlineModeChange();
-}
-
-function handleTeamManagerFormatChange() {
-  const rawValue = document.getElementById('tm-fmt')?.value || '';
-  const customWrap = document.getElementById('tm-fmt-custom-wrap');
-  if (customWrap) customWrap.style.display = rawValue === CUSTOM_FORMAT_VALUE ? 'block' : 'none';
-  const format = getSelectedTeamManagerFormat();
-  if (currentTeamEditId && !getTeamEntry(format, currentTeamEditId)) {
-    currentTeamEditId = '';
-    document.getElementById('tm-name').value = '';
-    document.getElementById('tm-team').value = '';
-    document.getElementById('tm-default').checked = false;
-  }
-  renderManagedTeams();
-}
-
-function resetTeamEditor() {
-  currentTeamEditId = '';
-  document.getElementById('tm-name').value = '';
-  document.getElementById('tm-team').value = '';
-  document.getElementById('tm-default').checked = false;
-  if (!getSelectedTeamManagerFormat()) populateTeamManagerFormats(getSelectedOnlineFormat() || 'gen9ou');
-  renderManagedTeams();
-}
-
-function editManagedTeam(formatKey, teamId) {
-  currentTeamEditId = teamId;
-  populateTeamManagerFormats(formatKey);
-  const entry = getTeamEntry(formatKey, teamId);
-  if (!entry) return;
-  document.getElementById('tm-name').value = entry.name || '';
-  document.getElementById('tm-team').value = entry.team || '';
-  document.getElementById('tm-default').checked = !!entry.is_default;
-  handleTeamManagerFormatChange();
-}
-
-async function saveManagedTeam() {
-  const format = getSelectedTeamManagerFormat();
-  const name = document.getElementById('tm-name')?.value.trim() || '';
-  const team = document.getElementById('tm-team')?.value.trim() || '';
-  const setDefault = !!document.getElementById('tm-default')?.checked;
-  if (!format) {
-    notify('Choisis un format pour enregistrer l\'équipe.', '#ff3366');
-    return;
-  }
-  if (!name) {
-    notify('Donne un nom à l\'équipe.', '#ff3366');
-    return;
-  }
-  if (!team) {
-    notify('Colle une équipe Showdown complète.', '#ff3366');
-    return;
-  }
-  const response = await fetch(`${API}/teams`, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      format,
-      name,
-      team,
-      team_id: currentTeamEditId || '',
-      set_default: setDefault,
-    })
-  }).then(r => r.json()).catch(() => ({}));
-  if (!response.ok) {
-    notify(response.error || 'Impossible d\'enregistrer l\'équipe.', '#ff3366');
-    return;
-  }
-  setTeamLibrary(response.teams || response);
-  currentTeamEditId = response.team_id || currentTeamEditId;
-  renderTeamPresets();
-  renderManagedTeams();
-  handleOnlineFormatChange();
-  notify('Équipe enregistrée.', '#00ff88');
-}
-
-async function setManagedTeamDefault(formatKey, teamId) {
-  const response = await fetch(`${API}/teams/default`, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({format: formatKey, team_id: teamId})
-  }).then(r => r.json()).catch(() => ({}));
-  if (!response.ok) {
-    notify(response.error || 'Impossible de changer l\'équipe par défaut.', '#ff3366');
-    return;
-  }
-  setTeamLibrary(response.teams || response);
-  if (currentTeamEditId === teamId) document.getElementById('tm-default').checked = true;
-  renderTeamPresets();
-  renderManagedTeams();
-  handleOnlineFormatChange();
-  notify('Équipe par défaut mise à jour.', '#00ff88');
-}
-
-async function deleteManagedTeam(formatKey, teamId) {
-  if (!confirm('Supprimer cette équipe ?')) return;
-  const response = await fetch(`${API}/teams`, {
-    method: 'DELETE',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({format: formatKey, team_id: teamId})
-  }).then(r => r.json()).catch(() => ({}));
-  if (!response.ok) {
-    notify(response.error || 'Impossible de supprimer l\'équipe.', '#ff3366');
-    return;
-  }
-  setTeamLibrary(response.teams || response);
-  if (currentTeamEditId === teamId) resetTeamEditor();
-  renderTeamPresets();
-  renderManagedTeams();
-  handleOnlineFormatChange();
-  notify('Équipe supprimée.', '#ffcc00');
-}
-
-function renderManagedTeams() {
-  const list = document.getElementById('tm-list');
-  if (!list) return;
-  const format = getSelectedTeamManagerFormat();
-  if (!format) {
-    list.innerHTML = '<div class="teams-empty">Choisis un format pour afficher les teams sauvegardées.</div>';
-    return;
-  }
-  const teams = getTeamsForFormat(format);
-  if (!teams.length) {
-    list.innerHTML = '<div class="teams-empty">Aucune team sauvegardée pour ce format.</div>';
-    return;
-  }
-  const formatKey = normalizeFormatKey(format);
-  list.innerHTML = teams.map(entry => {
-    const preview = escapeHtml((entry.team || '').slice(0, 240));
-    const defaultBadge = entry.is_default ? '<span class="team-item-default">DÉFAUT</span>' : '';
-    const editingClass = entry.id === currentTeamEditId ? ' is-editing' : '';
-    return `
-      <div class="team-item${editingClass}">
-        <div class="team-item-head">
-          <div class="team-item-name">${escapeHtml(entry.name || entry.id)}</div>
-          ${defaultBadge}
-        </div>
-        <div class="team-item-meta">ID: ${escapeHtml(entry.id)}</div>
-        <div class="team-item-preview">${preview}</div>
-        <div class="team-item-actions">
-          <button class="btn btn-blue" onclick="editManagedTeam('${formatKey}','${entry.id}')">Éditer</button>
-          ${entry.is_default ? '' : `<button class="btn btn-green" onclick="setManagedTeamDefault('${formatKey}','${entry.id}')">Défaut</button>`}
-          <button class="btn btn-red" onclick="deleteManagedTeam('${formatKey}','${entry.id}')">Supprimer</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-// ── Theme ─────────────────────────────────────────────────
-function setTheme(t) {
-  document.documentElement.setAttribute('data-theme', t);
-  localStorage.setItem('theme', t);
-  document.querySelectorAll('.theme-dot').forEach(d => d.classList.toggle('active', d.dataset.t === t));
-}
-setTheme(localStorage.getItem('theme') || 'dark');
-
-// ── Language ───────────────────────────────────────────────
-const TRANSLATIONS = {
-  fr: {
-    theme: 'THEME', langue: 'LANGUE', inactif: 'INACTIF', offline: 'OFFLINE',
-    training_active: 'TRAINING', online_active: 'EN LIGNE',
-    level_label: 'Niveau du cerveau actif', level: 'Niveau', auto: 'Auto',
-    level_unavailable: 'Niveau indisponible', no_brain: 'Aucun cerveau détecté', training_running_brain: 'Entraînement en cours',
-    auto_prefix: 'Auto -> ', selected_prefix: 'Sélectionné -> ', online_prefix: 'En ligne -> ', current_session: 'En cours',
-    phase_tag_1: 'Phase 1 · Imitation', phase_tag_2: 'Phase 2 · Renforcement', phase_tag_3: 'Phase 3 · Mix 70/30', phase_tag_4: 'Phase 4 · Mix 40/60', phase_tag_5: 'Phase 5 · Heuristique',
-    tab_training: '⚡ Entraînement', tab_online: '🌐 En ligne', tab_stats: '📊 Stats', tab_battle: '⚔️ Combat', tab_teams: '🧩 Équipes',
-    battles: 'Combats', wr_total: 'WR Total', wr_100: 'WR 100', phase: 'Phase', speed: 'c/h',
-    form_battles: 'Nombre de combats', form_ckpt: 'Checkpoint tous les N combats',
-    btn_start_train: '▶ Démarrer', btn_stop_train: '■ Arrêter', btn_start_online: '🌐 Lancer', btn_stop_online_soft: '⏸ Fin du combat',
-    last_result: 'Dernier résultat', control_title: 'Contrôle entraînement', live_logs: 'Logs en direct',
-    online_title: 'Jouer en ligne (IAASUKA)', format: 'Format', mode: 'Mode', opponent_name: 'Pseudo adverse',
-    custom_format_id: 'ID format personnalisé', team: 'Équipe', brain: 'Cerveau', online_battles_label: 'Nombre de combats ladder',
-    online_learning: 'Apprentissage online', showdown_username: 'Username Showdown', password_optional: 'Mot de passe (vide si non enregistré)',
-    intro_message: 'Message de début', online_logs: 'Logs combat en direct', checkpoints_available: 'Checkpoints disponibles',
-    total_battles: 'Total combats', since_forever: 'depuis toujours', best_wr: 'Meilleur WR', session_subtitle: 'sur une session',
-    best_level: 'Meilleur niveau', results_detail: 'Détail des résultats', wins: 'Victoires', losses: 'Défaites', forfeits: 'Forfaits',
-    sessions_history: 'Historique des sessions', no_session: 'Aucune session', no_checkpoint: 'Aucun checkpoint', reset_stats: '🗑 Réinitialiser les stats',
-    confirm_reset_stats: 'Réinitialiser toutes les stats ?', ladder: 'Ladder', duel: 'Duel / Challenge', enabled: 'Activé', disabled: 'Désactivé', auto_checkpoint: 'Auto (FINAL > plus récent)', auto_checkpoint_meta: 'FINAL > plus récent',
-    manual_team: 'Équipe manuelle', duel_count: 'Nombre de duels', custom_format_option: 'Format personnalisé', custom_option: 'Personnalisé',
-    no_message: 'Aucun message', opponent_note: 'Le bot enverra un challenge Showdown avec le format choisi a ce joueur.',
-    custom_format_note: 'Tu peux taper l’identifiant Showdown exact si le format n’est pas dans la liste.',
-    team_note_default: 'Choisis une équipe sauvegardée ou colle une équipe Showdown. L\'équipe manuelle devient le preset par défaut du format.',
-    team_note_enter_format: 'Entre un identifiant Showdown exact, par exemple gen9nationaldex.', team_note_no_team: 'Ce format n’a pas besoin d’équipe perso.',
-    team_note_required: 'Ce format demande une équipe perso. Choisis un preset ou colle une équipe Showdown, elle sera sauvegardée pour ce format.',
-    team_note_suggested_prefix: 'Preset suggéré:', team_note_suggested_suffix: 'Tu peux l’éditer, il sera sauvegardé pour ce format.',
-    learn_note: 'Activé: le cerveau se met à jour après chaque combat simple. En doubles, l’IA utilise un fallback heuristique sans apprentissage.',
-    intro_note: 'Choisis un message prêt à l’emploi ou personnalise-le. Il sera envoyé une fois au début de chaque match.',
-    stop_note: 'Arrêt demandé: le bot s’arrêtera à la fin du combat en cours.', bot_ff_short: 'Bot FF:', adv_ff_short: 'Adv FF:',
-    stats_date: 'Date', stats_win: 'Victoires', stats_loss: 'Défaites',
-    placeholder_team: 'Colle ici une team Showdown complète si le format l\'exige.', placeholder_intro: 'Message envoyé au début de chaque match online.',
-    placeholder_password: 'optionnel', notify_training_started: 'Entraînement démarré !', notify_stopped: 'Arrêté', notify_choose_format: 'Choisis un format ou saisis un ID Showdown valide.',
-    notify_enter_opponent: 'Entre le pseudo Showdown de la personne a defier.', notify_team_required: 'Ce format demande une équipe. Choisis un preset ou colle une équipe Showdown.',
-    notify_bot_stopped: 'Bot arrêté', notify_stop_after_battle: 'Le bot s’arrêtera à la fin du combat.', notify_stats_reset: 'Stats réinitialisées',
-    notify_online_started: 'Bot lancé en ligne !', notify_online_started_duel: 'Bot lancé en duel contre', notify_learning_off: 'apprentissage OFF',
-    battle_waiting: 'En attente d\'un combat...', battle_searching: 'Recherche d\'adversaire...', battle_idle: 'INACTIF', battle_in_progress: 'EN COMBAT', battle_searching_short: 'RECHERCHE...',
-    battle_open_browser: '⚔ Ouvrir dans le navigateur', battle_number: 'Combat n°', battle_session_score: 'Score session', battle_live_protocol: 'Protocole en direct',
-    battle_no_active_match: 'Aucun match actif', battle_launch_online: 'Lance une session online', battle_in_queue: 'En queue...', battle_ws_connected: 'connecté', battle_ws_disconnected: 'déconnecté',
-    battle_player_1: 'Joueur 1', battle_player_2: 'Joueur 2', win_rate_label: 'Taux de victoire', result_win: 'VICTOIRE', result_loss: 'DÉFAITE', result_tie: 'ÉGALITÉ', winner_label: 'Gagnant'
-  },
-  en: {
-    theme: 'THEME', langue: 'LANGUAGE', inactif: 'IDLE', offline: 'OFFLINE',
-    training_active: 'TRAINING', online_active: 'ONLINE',
-    level_label: 'Active Brain Level', level: 'Level', auto: 'Auto',
-    level_unavailable: 'Level unavailable', no_brain: 'No brain detected', training_running_brain: 'Training in progress',
-    auto_prefix: 'Auto -> ', selected_prefix: 'Selected -> ', online_prefix: 'Online -> ', current_session: 'Running',
-    phase_tag_1: 'P1 · Imitation', phase_tag_2: 'P2 · Reinforcement', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · Heuristic',
-    tab_training: '⚡ Training', tab_online: '🌐 Online', tab_stats: '📊 Stats', tab_battle: '⚔️ Battle', tab_teams: '🧩 Teams',
-    battles: 'Battles', wr_total: 'WR Total', wr_100: 'WR 100', phase: 'Phase', speed: 'b/h',
-    form_battles: 'Number of battles', form_ckpt: 'Checkpoint every N battles',
-    btn_start_train: '▶ Start', btn_stop_train: '■ Stop', btn_start_online: '🌐 Launch', btn_stop_online_soft: '⏸ After battle',
-    last_result: 'Last result', control_title: 'Training Control', live_logs: 'Live logs',
-    online_title: 'Play online (IAASUKA)', format: 'Format', mode: 'Mode', opponent_name: 'Opponent username',
-    custom_format_id: 'Custom format ID', team: 'Team', brain: 'Brain', online_battles_label: 'Number of ladder battles',
-    online_learning: 'Online learning', showdown_username: 'Showdown username', password_optional: 'Password (empty if not saved)',
-    intro_message: 'Opening message', online_logs: 'Live battle logs', checkpoints_available: 'Available checkpoints',
-    total_battles: 'Total battles', since_forever: 'all time', best_wr: 'Best WR', session_subtitle: 'in one session',
-    best_level: 'Best level', results_detail: 'Results breakdown', wins: 'Wins', losses: 'Losses', forfeits: 'Forfeits',
-    sessions_history: 'Session history', no_session: 'No session', no_checkpoint: 'No checkpoint', reset_stats: '🗑 Reset stats',
-    confirm_reset_stats: 'Reset all stats?', ladder: 'Ladder', duel: 'Duel / Challenge', enabled: 'Enabled', disabled: 'Disabled', auto_checkpoint: 'Auto (FINAL > latest)', auto_checkpoint_meta: 'FINAL > latest',
-    manual_team: 'Manual team', duel_count: 'Number of duels', custom_format_option: 'Custom format', custom_option: 'Custom',
-    no_message: 'No message', opponent_note: 'The bot will send a Showdown challenge with the selected format to this player.',
-    custom_format_note: 'You can type the exact Showdown format identifier if it is not listed.',
-    team_note_default: 'Choose a saved team or paste a Showdown team. The manual team becomes the default preset for this tier.',
-    team_note_enter_format: 'Enter an exact Showdown identifier, for example gen9nationaldex.', team_note_no_team: 'This format does not need a custom team.',
-    team_note_required: 'This format requires a custom team. Choose a preset or paste a Showdown team, it will be saved for this tier.',
-    team_note_suggested_prefix: 'Suggested preset:', team_note_suggested_suffix: 'You can edit it, it will be saved for this tier.',
-    learn_note: 'Enabled: the brain updates after each singles battle. In doubles, the AI uses a heuristic fallback without learning.',
-    intro_note: 'Choose a ready-made message or customize it. It will be sent once at the start of each match.',
-    stop_note: 'Stop requested: the bot will stop at the end of the current battle.', bot_ff_short: 'Bot FF:', adv_ff_short: 'Opp FF:',
-    stats_date: 'Date', stats_win: 'Win', stats_loss: 'Loss',
-    placeholder_team: 'Paste a full Showdown team here if the format requires it.', placeholder_intro: 'Message sent at the start of each online match.',
-    placeholder_password: 'optional', notify_training_started: 'Training started!', notify_stopped: 'Stopped', notify_choose_format: 'Choose a format or enter a valid Showdown ID.',
-    notify_enter_opponent: 'Enter the Showdown username of the person to challenge.', notify_team_required: 'This format requires a team. Choose a preset or paste a Showdown team.',
-    notify_bot_stopped: 'Bot stopped', notify_stop_after_battle: 'The bot will stop at the end of the battle.', notify_stats_reset: 'Stats reset',
-    notify_online_started: 'Bot launched online!', notify_online_started_duel: 'Bot launched in duel against', notify_learning_off: 'learning OFF',
-    battle_waiting: 'Waiting for a battle...', battle_searching: 'Searching for opponent...', battle_idle: 'IDLE', battle_in_progress: 'IN BATTLE', battle_searching_short: 'SEARCHING...',
-    battle_open_browser: '⚔ Open in browser', battle_number: 'Battle #', battle_session_score: 'Session score', battle_live_protocol: 'Live protocol',
-    battle_no_active_match: 'No active match', battle_launch_online: 'Start an online session', battle_in_queue: 'In queue...', battle_ws_connected: 'connected', battle_ws_disconnected: 'disconnected',
-    battle_player_1: 'Player 1', battle_player_2: 'Player 2', win_rate_label: 'Win Rate', result_win: 'WIN', result_loss: 'LOSE', result_tie: 'TIE', winner_label: 'Winner'
-  },
-  es: {
-    theme: 'TEMA', langue: 'IDIOMA', inactif: 'INACTIVO', offline: 'DESCONECTADO',
-    training_active: 'ENTRENANDO', online_active: 'EN LÍNEA',
-    level_label: 'Nivel del Cerebro Activo', level: 'Nivel', auto: 'Auto',
-    level_unavailable: 'Nivel no disponible', no_brain: 'Ningún cerebro detectado', training_running_brain: 'Entrenamiento en curso',
-    auto_prefix: 'Auto -> ', selected_prefix: 'Seleccionado -> ', online_prefix: 'En línea -> ', current_session: 'En curso',
-    phase_tag_1: 'P1 · Imitation', phase_tag_2: 'P2 · Reinforcement', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · Heurística',
-    tab_training: '⚡ Entrenamiento', tab_online: '🌐 En línea', tab_stats: '📊 Estadísticas', tab_battle: '⚔️ Combate', tab_teams: '🧩 Equipos',
-    battles: 'Combates', wr_total: 'WR Total', wr_100: 'WR 100', phase: 'Fase', speed: 'c/h',
-    form_battles: 'Número de combates', form_ckpt: 'Checkpoint cada N combates',
-    btn_start_train: '▶ Iniciar', btn_stop_train: '■ Detener', btn_start_online: '🌐 Lanzar', btn_stop_online_soft: '⏸ Al final del combate',
-    last_result: 'Último resultado', control_title: 'Control de Entrenamiento', live_logs: 'Logs en vivo',
-    online_title: 'Jugar en línea (IAASUKA)', format: 'Formato', mode: 'Modo', opponent_name: 'Usuario rival',
-    custom_format_id: 'ID de formato personalizado', team: 'Equipo', brain: 'Cerebro', online_battles_label: 'Número de combates ladder',
-    online_learning: 'Aprendizaje online', showdown_username: 'Usuario de Showdown', password_optional: 'Contraseña (vacía si no está guardada)',
-    intro_message: 'Mensaje inicial', online_logs: 'Logs del combate en vivo', checkpoints_available: 'Checkpoints disponibles',
-    total_battles: 'Combates totales', since_forever: 'desde siempre', best_wr: 'Mejor WR', session_subtitle: 'en una sesión',
-    best_level: 'Mejor nivel', results_detail: 'Detalle de resultados', wins: 'Victorias', losses: 'Derrotas', forfeits: 'Abandonos',
-    sessions_history: 'Historial de sesiones', no_session: 'Ninguna sesión', no_checkpoint: 'Ningún checkpoint', reset_stats: '🗑 Reiniciar estadísticas',
-    confirm_reset_stats: '¿Reiniciar todas las estadísticas?', ladder: 'Ladder', duel: 'Duelo / Reto', enabled: 'Activado', disabled: 'Desactivado', auto_checkpoint: 'Auto (FINAL > más reciente)', auto_checkpoint_meta: 'FINAL > más reciente',
-    manual_team: 'Equipo manual', duel_count: 'Número de duelos', custom_format_option: 'Formato personalizado', custom_option: 'Personalizado',
-    no_message: 'Sin mensaje', opponent_note: 'El bot enviará un desafío de Showdown con el formato elegido a este jugador.',
-    custom_format_note: 'Puedes escribir el identificador exacto de Showdown si el formato no está en la lista.',
-    team_note_default: 'Elige un equipo guardado o pega un equipo de Showdown. El equipo manual se convierte en el preset por defecto de este tier.',
-    team_note_enter_format: 'Introduce un identificador exacto de Showdown, por ejemplo gen9nationaldex.', team_note_no_team: 'Este formato no necesita un equipo personalizado.',
-    team_note_required: 'Este formato requiere un equipo personalizado. Elige un preset o pega un equipo de Showdown; se guardará para este tier.',
-    team_note_suggested_prefix: 'Preset sugerido:', team_note_suggested_suffix: 'Puedes editarlo; se guardará para este tier.',
-    learn_note: 'Activado: el cerebro se actualiza tras cada combate individual. En dobles, la IA usa un modo heurístico sin aprendizaje.',
-    intro_note: 'Elige un mensaje prediseñado o personalízalo. Se enviará una vez al inicio de cada combate.',
-    stop_note: 'Parada solicitada: el bot se detendrá al final del combate actual.', bot_ff_short: 'Bot FF:', adv_ff_short: 'Rival FF:',
-    stats_date: 'Fecha', stats_win: 'Win', stats_loss: 'Loss',
-    placeholder_team: 'Pega aquí un equipo completo de Showdown si el formato lo requiere.', placeholder_intro: 'Mensaje enviado al inicio de cada combate online.',
-    placeholder_password: 'opcional', notify_training_started: '¡Entrenamiento iniciado!', notify_stopped: 'Detenido', notify_choose_format: 'Elige un formato o introduce un ID válido de Showdown.',
-    notify_enter_opponent: 'Introduce el nombre de usuario de Showdown de la persona a desafiar.', notify_team_required: 'Este formato requiere un equipo. Elige un preset o pega un equipo de Showdown.',
-    notify_bot_stopped: 'Bot detenido', notify_stop_after_battle: 'El bot se detendrá al final del combate.', notify_stats_reset: 'Estadísticas reiniciadas',
-    notify_online_started: '¡Bot lanzado en línea!', notify_online_started_duel: 'Bot lanzado en duelo contra', notify_learning_off: 'aprendizaje OFF',
-    battle_waiting: 'Esperando un combate...', battle_searching: 'Buscando rival...', battle_idle: 'INACTIVO', battle_in_progress: 'EN COMBATE', battle_searching_short: 'BUSCANDO...',
-    battle_open_browser: '⚔ Abrir en el navegador', battle_number: 'Combate n°', battle_session_score: 'Marcador de sesión', battle_live_protocol: 'Protocolo en directo',
-    battle_no_active_match: 'Ningún combate activo', battle_launch_online: 'Inicia una sesión online', battle_in_queue: 'En cola...', battle_ws_connected: 'conectado', battle_ws_disconnected: 'desconectado',
-    battle_player_1: 'Jugador 1', battle_player_2: 'Jugador 2', win_rate_label: 'Tasa de victoria', result_win: 'VICTORIA', result_loss: 'DERROTA', result_tie: 'EMPATE', winner_label: 'Ganador'
-  },
-  de: {
-    theme: 'DESIGN', langue: 'SPRACHE', inactif: 'INAKTIV', offline: 'OFFLINE',
-    training_active: 'TRAINING', online_active: 'ONLINE',
-    level_label: 'Level des aktiven Gehirns', level: 'Level', auto: 'Auto',
-    level_unavailable: 'Level nicht verfügbar', no_brain: 'Kein Gehirn erkannt', training_running_brain: 'Training läuft',
-    auto_prefix: 'Auto -> ', selected_prefix: 'Ausgewählt -> ', online_prefix: 'Online -> ', current_session: 'Laufend',
-    phase_tag_1: 'P1 · Imitation', phase_tag_2: 'P2 · Reinforcement', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · Heuristik',
-    tab_training: '⚡ Training', tab_online: '🌐 Online', tab_stats: '📊 Statistiken', tab_battle: '⚔️ Kampf', tab_teams: '🧩 Teams',
-    battles: 'Kämpfe', wr_total: 'WR Gesamt', wr_100: 'WR 100', phase: 'Phase', speed: 'k/h',
-    form_battles: 'Anzahl der Kämpfe', form_ckpt: 'Checkpoint alle N Kämpfe',
-    btn_start_train: '▶ Starten', btn_stop_train: '■ Stopp', btn_start_online: '🌐 Starten', btn_stop_online_soft: '⏸ Nach Kampf beenden',
-    last_result: 'Letztes Ergebnis', control_title: 'Trainingssteuerung', live_logs: 'Live-Logs',
-    online_title: 'Online spielen (IAASUKA)', format: 'Format', mode: 'Modus', opponent_name: 'Gegnername',
-    custom_format_id: 'Benutzerdefinierte Format-ID', team: 'Team', brain: 'Gehirn', online_battles_label: 'Anzahl Ladder-Kämpfe',
-    online_learning: 'Online-Lernen', showdown_username: 'Showdown-Benutzername', password_optional: 'Passwort (leer wenn nicht gespeichert)',
-    intro_message: 'Startnachricht', online_logs: 'Live-Kampfprotokoll', checkpoints_available: 'Verfügbare Checkpoints',
-    total_battles: 'Kämpfe gesamt', since_forever: 'seit jeher', best_wr: 'Beste WR', session_subtitle: 'in einer Sitzung',
-    best_level: 'Bestes Level', results_detail: 'Ergebnisdetails', wins: 'Siege', losses: 'Niederlagen', forfeits: 'Aufgaben',
-    sessions_history: 'Sitzungsverlauf', no_session: 'Keine Sitzung', no_checkpoint: 'Kein Checkpoint', reset_stats: '🗑 Statistiken zurücksetzen',
-    confirm_reset_stats: 'Alle Statistiken zurücksetzen?', ladder: 'Ladder', duel: 'Duell / Herausforderung', enabled: 'Aktiviert', disabled: 'Deaktiviert', auto_checkpoint: 'Auto (FINAL > neueste)', auto_checkpoint_meta: 'FINAL > neueste',
-    manual_team: 'Manuelles Team', duel_count: 'Anzahl Duelle', custom_format_option: 'Benutzerdefiniertes Format', custom_option: 'Benutzerdefiniert',
-    no_message: 'Keine Nachricht', opponent_note: 'Der Bot sendet diesem Spieler eine Showdown-Herausforderung mit dem gewählten Format.',
-    custom_format_note: 'Du kannst die exakte Showdown-Format-ID eingeben, falls sie nicht in der Liste steht.',
-    team_note_default: 'Wähle ein gespeichertes Team oder füge ein Showdown-Team ein. Das manuelle Team wird zum Standard-Preset für dieses Tier.',
-    team_note_enter_format: 'Gib eine exakte Showdown-ID ein, zum Beispiel gen9nationaldex.', team_note_no_team: 'Dieses Format benötigt kein eigenes Team.',
-    team_note_required: 'Dieses Format benötigt ein eigenes Team. Wähle ein Preset oder füge ein Showdown-Team ein; es wird für dieses Tier gespeichert.',
-    team_note_suggested_prefix: 'Vorgeschlagenes Preset:', team_note_suggested_suffix: 'Du kannst es bearbeiten; es wird für dieses Tier gespeichert.',
-    learn_note: 'Aktiviert: Das Gehirn wird nach jedem Einzelkampf aktualisiert. In Doppelkampf-Formaten nutzt die KI eine heuristische Ausweichlogik ohne Lernen.',
-    intro_note: 'Wähle eine vorbereitete Nachricht oder passe sie an. Sie wird einmal zu Beginn jedes Matches gesendet.',
-    stop_note: 'Stopp angefordert: Der Bot stoppt nach dem aktuellen Kampf.', bot_ff_short: 'Bot FF:', adv_ff_short: 'Gegn. FF:',
-    stats_date: 'Datum', stats_win: 'Win', stats_loss: 'Loss',
-    placeholder_team: 'Füge hier ein vollständiges Showdown-Team ein, falls das Format es erfordert.', placeholder_intro: 'Nachricht, die zu Beginn jedes Online-Matches gesendet wird.',
-    placeholder_password: 'optional', notify_training_started: 'Training gestartet!', notify_stopped: 'Gestoppt', notify_choose_format: 'Wähle ein Format oder gib eine gültige Showdown-ID ein.',
-    notify_enter_opponent: 'Gib den Showdown-Benutzernamen der herauszufordernden Person ein.', notify_team_required: 'Dieses Format benötigt ein Team. Wähle ein Preset oder füge ein Showdown-Team ein.',
-    notify_bot_stopped: 'Bot gestoppt', notify_stop_after_battle: 'Der Bot stoppt am Ende des Kampfes.', notify_stats_reset: 'Statistiken zurückgesetzt',
-    notify_online_started: 'Bot online gestartet!', notify_online_started_duel: 'Bot im Duell gestartet gegen', notify_learning_off: 'Lernen AUS',
-    battle_waiting: 'Warte auf einen Kampf...', battle_searching: 'Suche Gegner...', battle_idle: 'INAKTIV', battle_in_progress: 'IM KAMPF', battle_searching_short: 'SUCHE...',
-    battle_open_browser: '⚔ Im Browser öffnen', battle_number: 'Kampf-Nr.', battle_session_score: 'Sitzungsstand', battle_live_protocol: 'Live-Protokoll',
-    battle_no_active_match: 'Kein aktiver Kampf', battle_launch_online: 'Starte eine Online-Sitzung', battle_in_queue: 'In Warteschlange...', battle_ws_connected: 'verbunden', battle_ws_disconnected: 'getrennt',
-    battle_player_1: 'Spieler 1', battle_player_2: 'Spieler 2', win_rate_label: 'Siegquote', result_win: 'SIEG', result_loss: 'NIEDERLAGE', result_tie: 'UNENTSCHIEDEN', winner_label: 'Sieger'
-  },
-  ja: {
-    theme: 'テーマ', langue: '言語', inactif: '非アクティブ', offline: 'オフライン',
-    training_active: 'トレーニング中', online_active: 'オンライン',
-    level_label: 'アクティブな脳のレベル', level: 'レベル', auto: '自動',
-    level_unavailable: 'レベル情報なし', no_brain: 'ブレインが見つかりません', training_running_brain: 'トレーニング中',
-    auto_prefix: '自動 -> ', selected_prefix: '選択中 -> ', online_prefix: 'オンライン -> ', current_session: '進行中',
-    phase_tag_1: 'P1 · Imitation', phase_tag_2: 'P2 · Reinforcement', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · ヒューリスティック',
-    tab_training: '⚡ トレーニング', tab_online: '🌐 オンライン', tab_stats: '📊 統計', tab_battle: '⚔️ 対戦', tab_teams: '🧩 チーム',
-    battles: 'バトル', wr_total: 'WR 合計', wr_100: 'WR 100', phase: 'フェーズ', speed: 'b/h',
-    form_battles: 'バトル数', form_ckpt: 'N バトルごとにチェックポイント',
-    btn_start_train: '▶ スタート', btn_stop_train: '■ 停止', btn_start_online: '🌐 起動', btn_stop_online_soft: '⏸ バトル後に停止',
-    last_result: '最後の結果', control_title: 'トレーニング管理', live_logs: 'ライブログ',
-    online_title: 'オンライン対戦 (IAASUKA)', format: 'フォーマット', mode: 'モード', opponent_name: '相手のユーザー名',
-    custom_format_id: 'カスタム形式 ID', team: 'チーム', brain: 'ブレイン', online_battles_label: 'ラダー対戦数',
-    online_learning: 'オンライン学習', showdown_username: 'Showdown ユーザー名', password_optional: 'パスワード (保存済みなら空欄)',
-    intro_message: '開始メッセージ', online_logs: '対戦ログ', checkpoints_available: '利用可能なチェックポイント',
-    total_battles: '総対戦数', since_forever: '累計', best_wr: '最高 WR', session_subtitle: '1 セッション',
-    best_level: '最高レベル', results_detail: '結果の詳細', wins: '勝利', losses: '敗北', forfeits: '降参',
-    sessions_history: 'セッション履歴', no_session: 'セッションなし', no_checkpoint: 'チェックポイントなし', reset_stats: '🗑 統計をリセット',
-    confirm_reset_stats: 'すべての統計をリセットしますか?', ladder: 'ラダー', duel: 'デュエル / チャレンジ', enabled: '有効', disabled: '無効', auto_checkpoint: '自動 (FINAL > 最新)', auto_checkpoint_meta: 'FINAL > 最新',
-    manual_team: '手動チーム', duel_count: 'デュエル数', custom_format_option: 'カスタム形式', custom_option: 'カスタム',
-    no_message: 'メッセージなし', opponent_note: '選択した形式でこのプレイヤーに Showdown チャレンジを送信します。',
-    custom_format_note: '一覧にない場合は、正確な Showdown 形式 ID を入力できます。',
-    team_note_default: '保存済みチームを選ぶか Showdown チームを貼り付けてください。手動チームはこの tier の既定プリセットになります。',
-    team_note_enter_format: '例 gen9nationaldex のように正確な Showdown ID を入力してください。', team_note_no_team: 'この形式では専用チームは不要です。',
-    team_note_required: 'この形式では専用チームが必要です。プリセットを選ぶか Showdown チームを貼り付けると、この tier に保存されます。',
-    team_note_suggested_prefix: '推奨プリセット:', team_note_suggested_suffix: '編集してもこの tier に保存されます。',
-    learn_note: '有効: シングル戦ごとにブレインが更新されます。ダブルでは学習なしのヒューリスティック fallback を使います。',
-    intro_note: '定型メッセージを選ぶかカスタマイズしてください。各対戦の開始時に 1 回だけ送信されます。',
-    stop_note: '停止要求済み: 現在の対戦終了後にボットが停止します。', bot_ff_short: 'Bot FF:', adv_ff_short: '相手 FF:',
-    stats_date: '日付', stats_win: 'Win', stats_loss: 'Loss',
-    placeholder_team: '形式で必要な場合はここに完全な Showdown チームを貼り付けてください。', placeholder_intro: '各オンライン対戦の開始時に送信されるメッセージ。',
-    placeholder_password: '任意', notify_training_started: 'トレーニング開始', notify_stopped: '停止しました', notify_choose_format: '形式を選ぶか有効な Showdown ID を入力してください。',
-    notify_enter_opponent: '対戦相手の Showdown ユーザー名を入力してください。', notify_team_required: 'この形式にはチームが必要です。プリセットを選ぶか Showdown チームを貼り付けてください。',
-    notify_bot_stopped: 'Bot を停止しました', notify_stop_after_battle: '対戦終了後に Bot が停止します。', notify_stats_reset: '統計をリセットしました',
-    notify_online_started: 'オンラインで Bot を起動しました', notify_online_started_duel: '次の相手にデュエル Bot を起動しました', notify_learning_off: '学習 OFF',
-    battle_waiting: '対戦を待機中...', battle_searching: '相手を検索中...', battle_idle: '待機中', battle_in_progress: '対戦中', battle_searching_short: '検索中...',
-    battle_open_browser: '⚔ ブラウザで開く', battle_number: '対戦番号', battle_session_score: 'セッション成績', battle_live_protocol: 'ライブプロトコル',
-    battle_no_active_match: '進行中の対戦なし', battle_launch_online: 'オンラインセッションを開始してください', battle_in_queue: '待機列中...', battle_ws_connected: '接続中', battle_ws_disconnected: '未接続',
-    battle_player_1: 'プレイヤー 1', battle_player_2: 'プレイヤー 2', win_rate_label: '勝率', result_win: '勝利', result_loss: '敗北', result_tie: '引き分け', winner_label: '勝者'
-  }
-};
-
-const TRANSLATION_TEXT_BINDINGS = [
-  ['.theme-picker > span', 'theme'],
-  ['.lang-picker > span', 'langue'],
-  ['.level-label', 'level_label'],
-  ['.phase-row .phase-tag:nth-child(1)', 'phase_tag_1'],
-  ['.phase-row .phase-tag:nth-child(2)', 'phase_tag_2'],
-  ['.phase-row .phase-tag:nth-child(3)', 'phase_tag_3'],
-  ['.phase-row .phase-tag:nth-child(4)', 'phase_tag_4'],
-  ['.phase-row .phase-tag:nth-child(5)', 'phase_tag_5'],
-  ['.tabs .tab:nth-child(1)', 'tab_training'],
-  ['.tabs .tab:nth-child(2)', 'tab_online'],
-  ['.tabs .tab:nth-child(3)', 'tab_stats'],
-  ['.tabs .tab:nth-child(4)', 'tab_battle'],
-  ['.tabs .tab:nth-child(5)', 'tab_teams'],
-  ['#panel-training .live-cell:nth-child(1) .live-lbl', 'battles'],
-  ['#panel-training .live-cell:nth-child(2) .live-lbl', 'wr_total'],
-  ['#panel-training .live-cell:nth-child(3) .live-lbl', 'wr_100'],
-  ['#panel-training .live-cell:nth-child(4) .live-lbl', 'phase'],
-  ['#panel-training .live-cell:nth-child(5) .live-lbl', 'speed'],
-  ['#panel-training .card:nth-child(1) .card-title', 'control_title'],
-  ['#panel-training .field:nth-child(2) label', 'form_battles'],
-  ['#panel-training .field:nth-child(3) label', 'form_ckpt'],
-  ['#btn-start-t', 'btn_start_train'],
-  ['#btn-stop-t', 'btn_stop_train'],
-  ['#panel-training .card:nth-child(2) .card-title', 'last_result'],
-  ['#panel-training .sec', 'live_logs'],
-  ['#panel-online .card:first-child .card-title', 'online_title'],
-  ['#panel-online .field:nth-child(2) label', 'format'],
-  ['#panel-online .field:nth-child(3) label', 'mode'],
-  ['#o-opponent-wrap label', 'opponent_name'],
-  ['#o-fmt-custom-wrap label', 'custom_format_id'],
-  ['#o-team-wrap label', 'team'],
-  ['#panel-online .field:nth-child(7) label', 'brain'],
-  ['#o-n-label', 'online_battles_label'],
-  ['#panel-online .field:nth-child(9) label', 'online_learning'],
-  ['#panel-online .field:nth-child(10) label', 'showdown_username'],
-  ['#panel-online .field:nth-child(11) label', 'password_optional'],
-  ['#panel-online .field:nth-child(12) label', 'intro_message'],
-  ['#btn-start-o', 'btn_start_online'],
-  ['#btn-stop-o-soft', 'btn_stop_online_soft'],
-  ['#btn-stop-o', 'btn_stop_train'],
-  ['#o-opponent-note', 'opponent_note'],
-  ['#o-fmt-custom-note', 'custom_format_note'],
-  ['#o-team-note', 'team_note_default'],
-  ['#o-learn-note', 'learn_note'],
-  ['#o-intro-note', 'intro_note'],
-  ['#o-stop-note', 'stop_note'],
-  ['#panel-online .sec', 'online_logs'],
-  ['#panel-online .card:last-child .card-title', 'checkpoints_available'],
-  ['#panel-stats .g3:first-child .card:nth-child(1) .card-title', 'total_battles'],
-  ['#panel-stats .g3:first-child .card:nth-child(1) .stat-sub', 'since_forever'],
-  ['#panel-stats .g3:first-child .card:nth-child(2) .card-title', 'best_wr'],
-  ['#panel-stats .g3:first-child .card:nth-child(2) .stat-sub', 'session_subtitle'],
-  ['#panel-stats .g3:first-child .card:nth-child(3) .card-title', 'best_level'],
-  ['#panel-stats > .sec:nth-of-type(1)', 'results_detail'],
-  ['#panel-stats .g3:nth-of-type(2) .card:nth-child(1) .card-title', 'wins'],
-  ['#panel-stats .g3:nth-of-type(2) .card:nth-child(2) .card-title', 'losses'],
-  ['#panel-stats .g3:nth-of-type(2) .card:nth-child(3) .card-title', 'forfeits'],
-  ['#s-bot-ff-label', 'bot_ff_short'],
-  ['#s-opp-ff-label', 'adv_ff_short'],
-  ['#panel-stats > .sec:nth-of-type(2)', 'sessions_history'],
-  ['#panel-stats > div[style="margin-top:18px"] .btn', 'reset_stats'],
-  ['#btn-open-battle', 'battle_open_browser'],
-  ['#battle-card-number', 'battle_number'],
-  ['#battle-card-score', 'battle_session_score'],
-  ['#battle-card-last-result', 'last_result'],
-  ['#battle-card-protocol', 'battle_live_protocol'],
-  ['#p1-name', 'battle_player_1'],
-  ['#p2-name', 'battle_player_2'],
-  ['#th-date', 'stats_date'],
-  ['#th-battles', 'battles'],
-  ['#th-win', 'stats_win'],
-  ['#th-loss', 'stats_loss'],
-  ['#th-bot-ff', 'bot_ff_short'],
-  ['#th-adv-ff', 'adv_ff_short'],
-  ['#th-wr', 'wr_total'],
-  ['#th-phase', 'phase'],
-  ['#th-level', 'level'],
-  ['#o-mode option[value="ladder"]', 'ladder'],
-  ['#o-mode option[value="duel"]', 'duel'],
-  ['#o-learn option[value="1"]', 'enabled'],
-  ['#o-learn option[value="0"]', 'disabled'],
-  ['#o-team-preset option[value=""]', 'manual_team']
-];
-
-let currentLanguage = localStorage.getItem('language') || 'fr';
-
-function setLanguage(lang) {
-  currentLanguage = lang;
-  localStorage.setItem('language', lang);
-  document.documentElement.setAttribute('lang', lang);
-  document.querySelectorAll('.lang-flag').forEach(f => f.classList.toggle('active', f.dataset.lang === lang));
-  updatePageTranslations();
-}
-
-function getTranslation(key) {
-  return TRANSLATIONS[currentLanguage]?.[key] || TRANSLATIONS['fr']?.[key] || key;
-}
-
-function refreshBattleTranslations() {
-  const wsStatus = document.getElementById('ws-status');
-  if (wsStatus) {
-    const isConnected = !!(_psWs && _psWs.readyState === WebSocket.OPEN);
-    wsStatus.textContent = getTranslation(isConnected ? 'battle_ws_connected' : 'battle_ws_disconnected');
-  }
-
-  const battleStatus = document.getElementById('battle-status-txt');
-  const battleBadge = document.getElementById('battle-badge');
-  const battleRoom = document.getElementById('bi-room');
-  const battleWr = document.getElementById('bi-wr');
-
-  if (battleStatus && battleBadge && battleRoom && !_currentBattleRoom) {
-    if (lastStatus?.online) {
-      battleStatus.textContent = getTranslation('battle_searching_short');
-      battleBadge.textContent = getTranslation('battle_searching');
-      battleRoom.textContent = getTranslation('battle_in_queue');
-    } else {
-      battleStatus.textContent = getTranslation('battle_idle');
-      battleBadge.textContent = getTranslation('battle_waiting');
-      battleRoom.textContent = getTranslation('battle_launch_online');
-    }
-  }
-
-  if (battleWr) {
-    const current = battleWr.textContent.match(/([\d.]+)%/);
-    battleWr.textContent = `${getTranslation('win_rate_label')}: ${current ? current[1] : '0'}%`;
-  }
-}
-
-function updatePageTranslations() {
-  TRANSLATION_TEXT_BINDINGS.forEach(([selector, key]) => {
-    const element = document.querySelector(selector);
-    if (element) element.textContent = getTranslation(key);
-  });
-
-  const placeholderBindings = [
-    ['#o-team', 'placeholder_team'],
-    ['#o-intro', 'placeholder_intro'],
-    ['#o-pass', 'placeholder_password']
-  ];
-  placeholderBindings.forEach(([selector, key]) => {
-    const element = document.querySelector(selector);
-    if (element) element.placeholder = getTranslation(key);
-  });
-
-  const autoOption = document.querySelector(`#o-cp option[value="${AUTO_CP}"]`);
-  if (autoOption) autoOption.textContent = getTranslation('auto_checkpoint');
-
-  const customFormatOption = document.querySelector(`#o-fmt option[value="${CUSTOM_FORMAT_VALUE}"]`);
-  if (customFormatOption) customFormatOption.textContent = getTranslation('custom_format_option');
-
-  const customIntroOption = document.querySelector(`#o-intro-preset option[value="${CUSTOM_INTRO_VALUE}"]`);
-  if (customIntroOption) customIntroOption.textContent = getTranslation('custom_option');
-
-  const noneIntroOption = document.querySelector('#o-intro-preset option[value="none"]');
-  if (noneIntroOption) noneIntroOption.textContent = getTranslation('no_message');
-
-  const emptyRow = document.querySelector('#s-tbody td[colspan="9"]');
-  if (emptyRow) emptyRow.textContent = getTranslation('no_session');
-
-  const lblTrain = document.getElementById('lbl-train');
-  if (lblTrain) lblTrain.textContent = lastStatus?.training ? getTranslation('training_active') : getTranslation('inactif');
-  const lblOnline = document.getElementById('lbl-online');
-  if (lblOnline) lblOnline.textContent = lastStatus?.online ? getTranslation('online_active') : getTranslation('offline');
-
-  refreshBattleTranslations();
-
-  updateDisplayedBotLevel();
-  handleOnlineModeChange();
-  handleOnlineFormatChange();
-}
-
-// ── Tabs ──────────────────────────────────────────────────
-function tab(name) {
-  curTab = name;
-  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['training','online','stats','battle','teams'][i] === name));
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.getElementById(`panel-${name}`).classList.add('active');
-  if (name === 'stats') { loadStats(); loadCps(); }
-  if (name === 'online') { loadCps(); loadTeams(); }
-  if (name === 'battle') { loadBattle(); }
-  if (name === 'teams') { loadTeams(); }
-}
-
-// ── Notify ────────────────────────────────────────────────
-function notify(msg, col) {
-  const n = document.getElementById('notif');
-  n.textContent = msg;
-  n.style.borderColor = col || 'var(--accent)';
-  n.style.color = col || 'var(--accent)';
-  n.classList.add('show');
-  setTimeout(() => n.classList.remove('show'), 3000);
-}
-
-// ── Status ────────────────────────────────────────────────
-async function refresh() {
-  try {
-    const d = await fetch(`${API}/status`).then(r=>r.json());
-    lastStatus = d;
-
-    // Level
-    updateDisplayedBotLevel(d);
-
-    // Phases
-    const ph = d.phase || 0;
-    document.querySelectorAll('.phase-tag').forEach(t => {
-      const p = parseInt(t.dataset.p);
-      t.className = 'phase-tag' + (p === ph ? ' active' : p < ph ? ' done' : '');
-    });
-
-    // Live strip
-    const wr = d.wr_total || 0;
-    document.getElementById('lv-battles').textContent = (d.battles||0).toLocaleString();
-    const wrEl = document.getElementById('lv-wr');
-    wrEl.textContent = wr.toFixed(1) + '%';
-    wrEl.style.color = wr >= 50 ? '#00ff88' : wr >= 30 ? '#ffcc00' : '#ff3366';
-    document.getElementById('lv-wr100').textContent = (d.wr100||0).toFixed(1) + '%';
-    document.getElementById('lv-phase').textContent = ph ? `Phase ${ph}` : '—';
-    document.getElementById('lv-speed').textContent = (d.speed||0).toLocaleString();
-
-    // Résultat
-    if (d.last_result) {
-      const el = document.getElementById('last-res');
-      const rawResult = String(d.last_result || '').toUpperCase();
-      el.textContent = rawResult === 'WIN' ? getTranslation('result_win') : rawResult === 'LOSE' ? getTranslation('result_loss') : d.last_result;
-      el.style.color = d.last_result === 'WIN' ? '#00ff88' : '#ff3366';
-    }
-    if (d.checkpoint) document.getElementById('last-ckpt').textContent = '💾 ' + d.checkpoint;
-
-    // Status dots
-    const tr = d.training, on = d.online, ev = !!d.evaluation_running;
-    document.getElementById('dot-train').className  = 'dot' + (tr ? ' on-train' : '');
-    document.getElementById('lbl-train').textContent = tr ? getTranslation('training_active') : getTranslation('inactif');
-    document.getElementById('dot-online').className  = 'dot' + (on ? ' on-online' : '');
-    document.getElementById('lbl-online').textContent = on ? getTranslation('online_active') : getTranslation('offline');
-    const stopAfterBattle = !!d.online_stop_after_battle;
-    const stopNote = document.getElementById('o-stop-note');
-    if (stopNote) stopNote.style.display = stopAfterBattle ? 'block' : 'none';
-
-    document.getElementById('btn-start-t').disabled = tr || on || ev;
-    document.getElementById('btn-stop-t').disabled  = !tr;
-    document.getElementById('btn-start-o').disabled = on || tr || ev;
-    document.getElementById('btn-stop-o-soft').disabled = !on || stopAfterBattle;
-    document.getElementById('btn-stop-o').disabled  = !on;
-    const learnSel = document.getElementById('o-learn');
-    if (learnSel) learnSel.disabled = on;
-
-    // Checkpoints select
-    if (d.checkpoints) {
-      renderCheckpointOptions(d.checkpoints);
-    }
-  } catch(e) {}
-}
-
-// ── Logs ──────────────────────────────────────────────────
-async function refreshLogs() {
-  if (curTab !== 'training') return;
-  try {
-    const d = await fetch(`${API}/logs?since=${logOffset}`).then(r=>r.json());
-    if (!d.lines?.length) return;
-    logOffset = d.total;
-    const term = document.getElementById('term');
-    d.lines.forEach(line => {
-      if (!line.trim()) return;
-      const div = document.createElement('div');
-      if      (line.includes('WIN '))   div.className = 't-win';
-      else if (line.includes('LOSE'))   div.className = 't-lose';
-      else if (line.includes('PHASE') || line.includes('UPGRADE')) div.className = 't-phase';
-      else if (line.includes('Checkpoint')) div.className = 't-check';
-      else if (line.includes('===') || line.includes('IAASUKA')) div.className = 't-info';
-      div.textContent = line;
-      term.appendChild(div);
-    });
-    term.scrollTop = term.scrollHeight;
-    while (term.children.length > 500) term.removeChild(term.firstChild);
-  } catch(e) {}
-}
-
-// ── Training ──────────────────────────────────────────────
-async function startTrain() {
-  const battles = parseInt(document.getElementById('t-battles').value);
-  const checkpoint = parseInt(document.getElementById('t-ckpt').value);
-  const r = await fetch(`${API}/start_training`, {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({battles, checkpoint})
-  }).then(r=>r.json()).catch(()=>({error:'Erreur réseau'}));
-  if (r.error) { notify(r.error, '#ff3366'); return; }
-  logOffset = 0;
-  document.getElementById('term').innerHTML = '';
-  notify(getTranslation('notify_training_started'));
-}
-async function stopTrain() {
-  await fetch(`${API}/stop_training`, {method:'POST'});
-  notify(getTranslation('notify_stopped'), '#ff3366');
-}
-
-// ── Online ────────────────────────────────────────────────
-let onlineLogOffset = 0;
-async function startOnline() {
-  const mode = getSelectedOnlineMode();
-  const learnOnline = (document.getElementById('o-learn')?.value || '1') === '1';
-  const format = getSelectedOnlineFormat();
-  if (!format) {
-    notify(getTranslation('notify_choose_format'), '#ff3366');
-    return;
-  }
-  const opponent = document.getElementById('o-opponent')?.value.trim() || '';
-  if (mode === 'duel' && !opponent) {
-    notify(getTranslation('notify_enter_opponent'), '#ff3366');
-    return;
-  }
-  const team = formatNeedsTeam(format) ? document.getElementById('o-team').value.trim() : '';
-  if (formatNeedsTeam(format) && !team) {
-    notify(getTranslation('notify_team_required'), '#ff3366');
-    return;
-  }
-  const introMessage = document.getElementById('o-intro')?.value ?? '';
-  const r = await fetch(`${API}/start_online`, {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({
-      checkpoint: normalizeCheckpointValue(document.getElementById('o-cp').value),
-      n_battles:  parseInt(document.getElementById('o-n').value),
-      username:   document.getElementById('o-user').value,
-      password:   document.getElementById('o-pass').value,
-      mode,
-      opponent,
-      learn_online: learnOnline,
-      format,
-      team,
-      intro_message: introMessage,
-    })
-  }).then(r=>r.json()).catch(()=>({error:'Erreur réseau'}));
-  if (r.error) { notify(r.error, '#ff3366'); return; }
-  onlineLogOffset = 0;
-  document.getElementById('online-term').innerHTML = '';
-  if (r.saved_team_key) {
-    await loadTeams();
-    const preset = document.getElementById('o-team-preset');
-    const defaultEntry = getDefaultTeamEntry(format);
-    if (preset && defaultEntry) preset.value = defaultEntry.id;
-    lastSavedTeamSignature = `${format}::${team}`;
-  }
-  const launchBase = mode === 'duel'
-    ? `${getTranslation('notify_online_started_duel')} ${opponent}`
-    : getTranslation('notify_online_started');
-  const launchLabel = `${launchBase}${r.model ? ` (${r.model})` : ''}`;
-  notify(learnOnline ? launchLabel : `${launchLabel} · ${getTranslation('notify_learning_off')}`, '#00ff88');
-}
-
-async function refreshOnlineLogs() {
-  if (curTab !== 'online') return;
-  try {
-    const d = await fetch(`${API}/online/logs?since=${onlineLogOffset}`).then(r=>r.json());
-    if (!d.lines?.length) return;
-    onlineLogOffset += d.lines.length;
-    const term = document.getElementById('online-term');
-    d.lines.forEach(line => {
-      if (!line.trim()) return;
-      const div = document.createElement('div');
-      if (line.includes('WIN'))       div.className = 't-win';
-      else if (line.includes('LOSE')) div.className = 't-lose';
-      else if (line.includes('Connecte') || line.includes('Format')) div.className = 't-info';
-      else if (line.includes('terminee')) div.className = 't-check';
-      div.textContent = line;
-      term.appendChild(div);
-    });
-    term.scrollTop = term.scrollHeight;
-  } catch(e) {}
-}
-async function stopOnline() {
-  await fetch(`${API}/stop_online`, {method:'POST'});
-  notify(getTranslation('notify_bot_stopped'), '#ff3366');
-}
-
-async function stopOnlineAfterBattle() {
-  const r = await fetch(`${API}/stop_online_after_battle`, {method:'POST'})
-    .then(r=>r.json())
-    .catch(()=>({error:'Erreur réseau'}));
-  if (r.error) {
-    notify(r.error, '#ff3366');
-    return;
-  }
-  const note = document.getElementById('o-stop-note');
-  if (note) note.style.display = 'block';
-  const btn = document.getElementById('btn-stop-o-soft');
-  if (btn) btn.disabled = true;
-  notify(getTranslation('notify_stop_after_battle'), '#ffcc00');
-}
-
-// ── Checkpoints ───────────────────────────────────────────
-async function loadCps() {
-  const cps = await fetch(`${API}/checkpoints`).then(r=>r.json()).catch(()=>[]);
-  renderCheckpointOptions(cps);
-  const list = document.getElementById('cp-list');
-  list.innerHTML = '';
-
-  const auto = document.createElement('div');
-  auto.className = 'cp-item';
-  auto.dataset.cp = AUTO_CP;
-  auto.innerHTML = `<span>${getTranslation('auto')}</span><span class="cp-meta">${getTranslation('auto_checkpoint_meta')}</span>`;
-  auto.onclick = () => syncCheckpointSelection(AUTO_CP);
-  list.appendChild(auto);
-
-  if (!cps.length) {
-    const empty = document.createElement('div');
-    empty.style.color = 'var(--text2)';
-    empty.style.fontSize = '12px';
-    empty.style.marginTop = '8px';
-    empty.textContent = getTranslation('no_checkpoint');
-    list.appendChild(empty);
-    syncCheckpointSelection(AUTO_CP);
-    return;
-  }
-
-  cps.forEach(cp => {
-    const d = document.createElement('div');
-    d.className = 'cp-item';
-    d.dataset.cp = cp.path;
-    const hasWr = cp.wr !== null && cp.wr !== undefined && Number.isFinite(Number(cp.wr));
-    const wr = hasWr ? `${Number(cp.wr).toFixed(1)}% WR` : `${cp.size_kb} KB`;
-    d.innerHTML = `<span>${cp.name}</span><span class="cp-meta">Nv.${cp.level || 0} · ${wr}</span>`;
-    d.onclick = () => syncCheckpointSelection(cp.path);
-    list.appendChild(d);
-  });
-
-  const current = normalizeCheckpointValue(document.getElementById('o-cp').value || selCp);
-  syncCheckpointSelection(cps.some(cp => cp.path === current) ? current : AUTO_CP);
-}
-
-// ── Battle Viewer (WebSocket) ────────────────────────────────────
-let _currentBattleRoom = null;
-let _battleLogOffset   = 0;
-let _psWs              = null;
-let _wsRoom            = null;
-let _wsLoggedIn        = false;
-function _newBattleSideState() {
-  return {
-    name: '',
-    teamSize: 6,
-    roster: {},
-    activeSlots: {},
-  };
-}
-
-let _battleState       = { p1: _newBattleSideState(), p2: _newBattleSideState() };
-let _battleWsUrl       = 'wss://sim3.psim.us/showdown/websocket';
-let _battlePublicUrl   = null;
-
-function _wsLog(text, cls) {
-  const term = document.getElementById('battle-log');
-  if (!term) return;
-  const d = document.createElement('div');
-  if (cls) d.className = cls;
-  d.textContent = text;
-  term.appendChild(d);
-  if (term.children.length > 300) term.removeChild(term.firstChild);
-  term.scrollTop = term.scrollHeight;
-}
-
-function _hpColor(pct) {
-  if (pct > 50) return '#00ff88';
-  if (pct > 20) return '#ffcc00';
-  return '#ff3366';
-}
-
-function _updateHP(player, pokeName, hpStr) {
-  // hpStr: "245/310" or "48/100" or "0 fnt"
-  const bar  = document.getElementById(`${player}-hp-bar`);
-  const txt  = document.getElementById(`${player}-hp-txt`);
-  const poke = document.getElementById(`${player}-poke`);
-  if (pokeName && poke) poke.textContent = pokeName;
-  if (!bar || !txt) return;
-  let pct = 100;
-  if (hpStr && hpStr.includes('/')) {
-    const [cur, max] = hpStr.split('/').map(Number);
-    pct = max > 0 ? Math.round(cur / max * 100) : 0;
-    txt.textContent = `${cur}/${max} (${pct}%)`;
-  } else if (hpStr === '0' || (hpStr && hpStr.includes('fnt'))) {
-    pct = 0;
-    txt.textContent = 'KO';
-  }
-  bar.style.width = pct + '%';
-  bar.style.background = _hpColor(pct);
-}
-
-function _normalizePokeName(raw) {
-  return String(raw || '').split(',')[0].trim();
-}
-
-function _getRefSlot(rawRef) {
-  return String(rawRef || '').split(':')[0].trim();
-}
-
-function _syncTeamPips(player) {
-  const container = document.getElementById(`${player}-team`);
-  const sideState = _battleState[player];
-  if (!container || !sideState) return;
-  const maxPips = Math.max(1, Number(sideState.teamSize) || 6);
-  const teamEntries = Object.entries(sideState.roster).slice(0, maxPips);
-  container.innerHTML = '';
-  teamEntries.forEach(([pokeName, alive]) => {
-    const pip = document.createElement('div');
-    pip.dataset.poke = pokeName;
-    pip.title = pokeName;
-    pip.style.cssText = 'width:10px;height:10px;border-radius:50%;background:var(--accent3);transition:background 0.3s;';
-    pip.style.background = alive ? 'var(--accent3)' : '#333';
-    container.appendChild(pip);
-  });
-}
-
-function _setTeamPip(player, pokeName, alive) {
-  const sideState = _battleState[player];
-  const normalizedName = _normalizePokeName(pokeName);
-  if (!sideState || !normalizedName) return;
-  sideState.roster[normalizedName] = alive;
-  _syncTeamPips(player);
-}
-
-function _rememberActivePokemon(rawRef, pokeName) {
-  const side = String(rawRef || '').startsWith('p1') ? 'p1' : 'p2';
-  const slot = _getRefSlot(rawRef);
-  const normalizedName = _normalizePokeName(pokeName);
-  if (!slot || !normalizedName || !_battleState[side]) return normalizedName;
-  _battleState[side].activeSlots[slot] = normalizedName;
-  return normalizedName;
-}
-
-function _resolvePokemonName(rawRef, detail) {
-  const side = String(rawRef || '').startsWith('p1') ? 'p1' : 'p2';
-  const slot = _getRefSlot(rawRef);
-  const detailName = _normalizePokeName(detail);
-  if (detailName) return _rememberActivePokemon(rawRef, detailName);
-  return _battleState[side]?.activeSlots?.[slot] || _normalizePokeName(String(rawRef || '').split(':')[1] || '');
-}
-
-function _parsePS(msg, roomId) {
-  const lines = msg.split('\n');
-  lines.forEach(line => {
-    if (!line.startsWith('|')) return;
-    const parts = line.slice(1).split('|');
-    const cmd   = parts[0];
-
-    switch (cmd) {
-      case 'player': {
-        // |player|p1|username|avatar
-        const side = parts[1]; // p1 or p2
-        const name = parts[2];
-        const el = document.getElementById(`${side}-name`);
-        if (el && name) { el.textContent = name; _battleState[side].name = name; }
-        _wsLog(`▶ ${side === 'p1' ? 'Bot' : 'Adversaire'}: ${name}`, 't-info');
-        break;
-      }
-      case 'teamsize': {
-        const side = parts[1];
-        const size = Number(parts[2]);
-        if (_battleState[side] && Number.isFinite(size) && size > 0) {
-          _battleState[side].teamSize = size;
-          _syncTeamPips(side);
-        }
-        break;
-      }
-      case 'poke': {
-        const side = parts[1];
-        const pokeName = _normalizePokeName(parts[2]);
-        _setTeamPip(side, pokeName, true);
-        break;
-      }
-      case 'switch': case 'drag': {
-        // |switch|p1a: Pikachu|Pikachu, L83|245/310
-        const side = parts[1].startsWith('p1') ? 'p1' : 'p2';
-        const sideLabel = side === 'p1' ? getTranslation('battle_player_1') : getTranslation('battle_player_2');
-        const detail = parts[2] || '';
-        const pokeName = _resolvePokemonName(parts[1], detail);
-        const hpStr    = parts[3] || '';
-        _updateHP(side, pokeName, hpStr.split(' ')[0]);
-        _setTeamPip(side, pokeName, true);
-        _wsLog(`⇄ Switch ${sideLabel}: ${pokeName} (${hpStr.split(' ')[0]})`, 't-phase');
-        break;
-      }
-      case '-damage': case '-heal': {
-        const side = parts[1].startsWith('p1') ? 'p1' : 'p2';
-        const sideLabel = side === 'p1' ? getTranslation('battle_player_1') : getTranslation('battle_player_2');
-        const hpStr = parts[2] || '';
-        _updateHP(side, null, hpStr.split(' ')[0]);
-        if (cmd === '-damage') {
-          const from = parts[3] || '';
-          _wsLog(`↓ Damage ${sideLabel}: ${hpStr.split(' ')[0]}${from ? ' [' + from + ']' : ''}`, '');
-        }
-        break;
-      }
-      case 'faint': {
-        const side = parts[1].startsWith('p1') ? 'p1' : 'p2';
-        const sideLabel = side === 'p1' ? getTranslation('battle_player_1') : getTranslation('battle_player_2');
-        const pokeName = _resolvePokemonName(parts[1], '');
-        _updateHP(side, pokeName, '0 fnt');
-        _setTeamPip(side, pokeName, false);
-        _wsLog(`☠ Faint ${sideLabel}: ${pokeName}`, 't-lose');
-        break;
-      }
-      case 'move': {
-        const side = parts[1].startsWith('p1') ? 'p1' : 'p2';
-        const move = parts[2] || '?';
-        const target = parts[3] || '';
-        _wsLog(`⚡ ${side === 'p1' ? 'Bot' : 'Adv'} utilise ${move}${target ? ' → ' + target.split(':')[1]?.trim() : ''}`, cmd === 'move' && side === 'p1' ? 't-check' : '');
-        break;
-      }
-      case 'win': {
-        const winner = parts[1];
-        const botName = _battleState.p1.name || '';
-        const isWin   = winner === botName;
-        document.getElementById('bi-result').textContent     = isWin ? getTranslation('result_win') : getTranslation('result_loss');
-        document.getElementById('bi-result').style.color     = isWin ? '#00ff88' : '#ff3366';
-        document.getElementById('bi-result-sub').textContent = `${getTranslation('winner_label')}: ${winner}`;
-        _wsLog(`🏆 Victoire: ${winner}`, isWin ? 't-win' : 't-lose');
-        break;
-      }
-      case 'tie': {
-        document.getElementById('bi-result').textContent     = getTranslation('result_tie');
-        document.getElementById('bi-result').style.color     = '#ffcc00';
-        _wsLog('🤝 Égalité !', 't-phase');
-        break;
-      }
-      case 'turn': {
-        _wsLog(`—— Tour ${parts[1]} ——`, 't-phase');
-        break;
-      }
-      case '-weather': {
-        _wsLog(`☁️ Météo: ${parts[1]}`, '');
-        break;
-      }
-      case 'inactive': case 'inactiveoff':
-        break;
-      case 'error': {
-        _wsLog(`❌ ${parts[1]}`, 't-lose');
-        break;
-      }
-    }
-  });
-}
-
-function _psConnect(roomId) {
-  if (_psWs) { try { _psWs.close(); } catch(e) {} }
-  _wsRoom = roomId;
-  _wsLoggedIn = false;
-  _battleState = { p1: _newBattleSideState(), p2: _newBattleSideState() };
-
-  const ws = new WebSocket(_battleWsUrl);
-  _psWs = ws;
-
-  const wsStatus = document.getElementById('ws-status');
-
-  ws.onopen = () => {
-    if (wsStatus) wsStatus.textContent = getTranslation('battle_ws_connected');
-    wsStatus && (wsStatus.style.color = 'var(--accent3)');
-    refreshBattleTranslations();
-    _wsLog('🔗 WebSocket connecté au serveur PS local', 't-info');
-  };
-
-  ws.onclose = () => {
-    if (wsStatus) { wsStatus.textContent = getTranslation('battle_ws_disconnected'); wsStatus.style.color = 'var(--text2)'; }
-    refreshBattleTranslations();
-    _wsLog('🔒 WebSocket fermé', '');
-    _psWs = null;
-  };
-
-  ws.onerror = () => _wsLog('❌ Erreur WebSocket', 't-lose');
-
-  ws.onmessage = (e) => {
-    const data = e.data;
-    // Message: ">roomId\ndata" or just "data" for lobby
-    let room = '';
-    let body = data;
-    if (data.startsWith('>')) {
-      const nl = data.indexOf('\n');
-      room = data.slice(1, nl);
-      body = data.slice(nl + 1);
-    }
-
-    // Handle login challenge
-    if (!_wsLoggedIn) {
-      const challLine = body.split('\n').find(l => l.startsWith('|challstr|'));
-      if (challLine) {
-        // Login as guest (no password needed on local server with --no-security)
-        const guestName = 'Observer' + Math.floor(Math.random() * 9000 + 1000);
-        ws.send(`|/trn ${guestName},0,`);
-        _wsLoggedIn = true;
-        _wsLog(`👤 Login guest: ${guestName}`, 't-info');
-        // Join battle room
-        setTimeout(() => {
-          ws.send(`|/join ${_wsRoom}`);
-          _wsLog(`📍 Join room: ${_wsRoom}`, 't-info');
-        }, 400);
-        return;
-      }
-    }
-
-    // Parse battle protocol
-    if (room === _wsRoom || body.includes('|player|') || body.includes('|switch|') || body.includes('|move|')) {
-      _parsePS(body, _wsRoom);
-    }
-  };
-}
-
-async function loadBattle() {
-  try {
-    const [bd, od, dbg] = await Promise.all([
-      fetch(`${API}/online/current-battle`).then(r => r.json()),
-      fetch(`${API}/online/status`).then(r => r.json()).catch(() => ({})),
-      fetch(`${API}/online/current-battle/debug`).then(r => r.json()).catch(() => ({})),
-    ]);
-
-    if (bd && bd.ws_url) _battleWsUrl = bd.ws_url;
-    _battlePublicUrl = bd && bd.url ? bd.url : null;
-
-    let room = bd.room || null;
-    if (!room && dbg && dbg.current_battle_room) {
-      room = dbg.current_battle_room;
-    }
-    if (!room && od.running && Array.isArray(od.logs) && od.logs.length) {
-      const roomLine = [...od.logs].reverse().find(l => typeof l === 'string' && l.startsWith('ROOM:'));
-      if (roomLine) room = roomLine.slice(5).trim();
-    }
-
-    const badge  = document.getElementById('battle-badge');
-    const dot    = document.getElementById('battle-dot');
-    const btn    = document.getElementById('btn-open-battle');
-    const status = document.getElementById('battle-status-txt');
-
-    if (room) {
-      // Nouveau combat détecté: (re)connecter WS si room change
-      if (room !== _currentBattleRoom) {
-        _currentBattleRoom = room;
-        // Clear HP bars & team pips for new battle
-        ['p1','p2'].forEach(p => {
-          document.getElementById(`${p}-hp-bar`).style.width = '100%';
-          document.getElementById(`${p}-hp-txt`).textContent = '?';
-          document.getElementById(`${p}-poke`).textContent = '?';
-          document.getElementById(`${p}-team`).innerHTML = '';
-        });
-        document.getElementById('battle-log').innerHTML = '';
-        _psConnect(room);
-      }
-      badge.textContent = room;
-      badge.classList.remove('idle');
-      dot.className = 'dot on-online';
-      btn.disabled = false;
-      status.textContent = getTranslation('battle_in_progress');
-      status.style.color = 'var(--accent)';
-      document.getElementById('bi-room').textContent = room;
-    } else {
-      if (_currentBattleRoom && _psWs) { try { _psWs.close(); } catch(e) {} _psWs = null; }
-      _currentBattleRoom = null;
-      badge.textContent = od.running ? getTranslation('battle_searching') : getTranslation('battle_waiting');
-      badge.classList.add('idle');
-      dot.className = od.running ? 'dot on-online' : 'dot';
-      btn.disabled = true;
-      status.textContent = od.running ? getTranslation('battle_searching_short') : getTranslation('battle_idle');
-      status.style.color = od.running ? 'var(--accent3)' : 'var(--text2)';
-      document.getElementById('bi-room').textContent = od.running ? getTranslation('battle_in_queue') : getTranslation('battle_launch_online');
-      if (!od.running) { document.getElementById('battle-log').innerHTML = ''; }
-    }
-
-    // Stats session
-    const battles = od.battles || 0;
-    const wins    = od.wins || 0;
-    const losses  = battles - wins;
-    const wr      = battles > 0 ? (wins / battles * 100).toFixed(1) : '0';
-    document.getElementById('bi-num').textContent    = battles || '—';
-    document.getElementById('bi-wins').textContent   = wins;
-    document.getElementById('bi-losses').textContent = losses;
-    document.getElementById('bi-wr').textContent     = `${getTranslation('win_rate_label')}: ${wr}%`;
-    refreshBattleTranslations();
-  } catch(e) {}
-}
-
-function battleOpenWindow() {
-  if (!_currentBattleRoom) return;
-  const url = _battlePublicUrl || `https://play.pokemonshowdown.com/${_currentBattleRoom}`;
-  window.open(url, '_blank', 'width=1200,height=800,menubar=no,toolbar=no');
-}
-
-function battleReconnect() {
-  if (_currentBattleRoom) {
-    document.getElementById('battle-log').innerHTML = '';
-    _psConnect(_currentBattleRoom);
-  } else {
-    loadBattle();
-  }
-}
-
-// ── Animated counter ────────────────────────────────────────
-function animateCount(el, target, suffix = '', decimals = 0, duration = 700) {
-  if (!el) return;
-  const start = parseFloat(el.dataset.countVal || '0') || 0;
-  el.dataset.countVal = target;
-  if (start === target) {
-    el.textContent = decimals > 0 ? target.toFixed(decimals) + suffix : Math.round(target).toLocaleString() + suffix;
-    return;
-  }
-  const t0 = performance.now();
-  const step = now => {
-    const p = Math.min((now - t0) / duration, 1);
-    const ease = 1 - Math.pow(1 - p, 3);
-    const cur = start + (target - start) * ease;
-    el.textContent = decimals > 0 ? cur.toFixed(decimals) + suffix : Math.round(cur).toLocaleString() + suffix;
-    if (p < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-// ── Stats ─────────────────────────────────────────────────
-async function loadStats() {
-  const d = await fetch(`${API}/online/stats`).then(r=>r.json()).catch(()=>({}));
-  
-  // Stats globales
-  const totalBattles = d.total_battles || 0;
-  const totalWins = d.total_wins || 0;
-  const totalLosses = d.total_losses || 0;
-  const totalBotFf = d.total_bot_ff || 0;
-  const totalOppFf = d.total_opponent_ff || 0;
-  
-  animateCount(document.getElementById('s-total'), totalBattles);
-  animateCount(document.getElementById('s-bwr'), d.best_wr || 0, '%', 1);
-  animateCount(document.getElementById('s-blvl'), d.best_level || 0);
-
-  // Stats détaillées
-  animateCount(document.getElementById('s-wins'), totalWins);
-  const wr = totalBattles > 0 ? totalWins / totalBattles * 100 : 0;
-  animateCount(document.getElementById('s-winrate'), wr, '%', 1);
-
-  animateCount(document.getElementById('s-losses'), totalLosses);
-  const lr = totalBattles > 0 ? totalLosses / totalBattles * 100 : 0;
-  animateCount(document.getElementById('s-lossrate'), lr, '%', 1);
-
-  animateCount(document.getElementById('s-bot-ff'), totalBotFf);
-  animateCount(document.getElementById('s-opp-ff'), totalOppFf);
-  
-  // Table des sessions
-  const tbody = document.getElementById('s-tbody');
-  const sessions = (d.sessions || []).slice().reverse();
-  if (!sessions.length) {
-    tbody.innerHTML = `<tr><td colspan="9" style="color:var(--text2);padding:16px">${getTranslation('no_session')}</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = sessions.map(s => {
-    const wrc = s.wr >= 50 ? 'wr-hi' : s.wr >= 30 ? 'wr-mid' : 'wr-lo';
-    const date = s.is_live ? `<span style="color:var(--accent3)">${getTranslation('current_session')}</span>` : s.date;
-    const wins = s.wins || 0;
-    const losses = s.losses || 0;
-    const botFf = s.bot_ff || 0;
-    const oppFf = s.opponent_ff || 0;
-    return `<tr>
-      <td style="color:var(--text2)">${date}</td>
-      <td>${(s.battles || 0).toLocaleString()}</td>
-      <td style="color:#00ff88">${wins}</td>
-      <td style="color:#ff3366">${losses}</td>
-      <td style="color:var(--accent3)">${botFf}</td>
-      <td style="color:var(--accent2)">${oppFf}</td>
-      <td class="${wrc}">${(s.wr || 0).toFixed(1)}%</td>
-      <td>Phase ${s.phase || 0}</td>
-      <td style="color:var(--accent)">Nv.${s.level || 0}</td>
-    </tr>`;
-  }).join('');
-}
-
-async function resetStats() {
-  if (!confirm(getTranslation('confirm_reset_stats'))) return;
-  await fetch(`${API}/reset_stats`, {method:'POST'});
-  notify(getTranslation('notify_stats_reset'), '#ff3366');
-  loadStats();
-}
-
-// ── Init ──────────────────────────────────────────────────
-refresh();
-refreshLogs();
-populateOnlineFormats();
-populateTeamManagerFormats();
-populateIntroPresets();
-setLanguage(currentLanguage);
-handleOnlineModeChange();
-handleOnlineFormatChange();
-setInterval(refresh, 2000);
-setInterval(refreshLogs, 1500);
-setInterval(refreshOnlineLogs, 1500);
-setInterval(() => { if (curTab === 'stats') loadStats(); }, 2000);
-setInterval(() => { if (curTab === 'battle') loadBattle(); }, 1000);
-
-// ── Button ripple effect ──────────────────────────────────
-document.addEventListener('click', e => {
-  const btn = e.target.closest('.btn');
-  if (!btn || btn.disabled) return;
-  const r = document.createElement('span');
-  r.className = 'btn-ripple';
-  const rect = btn.getBoundingClientRect();
-  const size = Math.max(rect.width, rect.height);
-  r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
-  btn.appendChild(r);
-  r.addEventListener('animationend', () => r.remove());
-});
-</script>
-
-<!-- Mises a jour de l'application (uniquement dans l'app de bureau) -->
-<div id="upd-banner" style="display:none;position:fixed;right:18px;bottom:18px;z-index:9999;max-width:360px;background:#111923;border:1px solid #00c2ff55;border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px #0008;color:#e6edf3;font:13px/1.45 'Segoe UI',system-ui,sans-serif">
-  <div style="font-weight:600;font-size:14px;margin-bottom:4px">Mise à jour disponible : <span id="upd-version"></span></div>
-  <div id="upd-msg" style="color:#8b98a5;margin-bottom:10px">Tes cerveaux, stats et équipes sont conservés.</div>
-  <div style="height:6px;background:#1b2430;border-radius:99px;overflow:hidden;display:none;margin-bottom:10px" id="upd-bar"><div id="upd-fill" style="height:100%;width:0;background:linear-gradient(90deg,#00c2ff,#00ff88)"></div></div>
-  <div style="display:flex;gap:8px;justify-content:flex-end">
-    <button id="upd-later" style="background:none;border:1px solid #2b3644;color:#8b98a5;border-radius:8px;padding:6px 12px;cursor:pointer">Plus tard</button>
-    <button id="upd-install" style="background:#00c2ff;border:none;color:#00131c;font-weight:600;border-radius:8px;padding:6px 12px;cursor:pointer">Installer et redémarrer</button>
-  </div>
-</div>
-<div id="app-version" style="position:fixed;left:10px;bottom:6px;z-index:9998;color:#4d5966;font:11px 'Segoe UI',system-ui,sans-serif;pointer-events:none"></div>
-<script>
-(() => {
-  const $ = (id) => document.getElementById(id);
-  let dismissed = null;
-  let polling = null;
-  async function info() {
-    try { return await fetch('/api/next/app').then(r => r.json()); } catch { return null; }
-  }
-  function render(d) {
-    if (!d || !d.desktop) return;
-    $('app-version').textContent = 'IAASUKA Next v' + d.version;
-    const u = d.update || {};
-    const show = (u.available && u.latest !== dismissed) || ['downloading', 'installing'].includes(u.status);
-    $('upd-banner').style.display = show ? 'block' : 'none';
-    if (!show) return;
-    $('upd-version').textContent = 'v' + (u.latest || '');
-    const busy = u.status === 'downloading' || u.status === 'installing';
-    $('upd-bar').style.display = busy ? 'block' : 'none';
-    $('upd-install').disabled = busy;
-    $('upd-later').style.display = busy ? 'none' : '';
-    if (u.status === 'downloading') {
-      $('upd-msg').textContent = 'Téléchargement… ' + Math.round((u.progress || 0) * 100) + ' %';
-      $('upd-fill').style.width = Math.round((u.progress || 0) * 100) + '%';
-    } else if (u.status === 'installing') {
-      $('upd-msg').textContent = "Installation… l'application va redémarrer.";
-      $('upd-fill').style.width = '100%';
-    } else if (u.status === 'error') {
-      $('upd-msg').textContent = 'Erreur : ' + (u.error || 'inconnue');
-    }
-  }
-  $('upd-later').onclick = () => { dismissed = $('upd-version').textContent.replace(/^v/, ''); $('upd-banner').style.display = 'none'; };
-  $('upd-install').onclick = async () => {
-    $('upd-install').disabled = true;
-    try {
-      const r = await fetch('/api/next/app/install-update', { method: 'POST' }).then(r => r.json());
-      if (r.error) throw new Error(r.error);
-    } catch (e) { $('upd-msg').textContent = 'Erreur : ' + e.message; $('upd-install').disabled = false; return; }
-    clearInterval(polling);
-    polling = setInterval(async () => render(await info()), 700);
-  };
-  (async () => {
-    render(await info());
-    polling = setInterval(async () => render(await info()), 60000);
-  })();
-})();
-</script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
