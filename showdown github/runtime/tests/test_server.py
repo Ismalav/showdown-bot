@@ -251,3 +251,49 @@ def test_training_uses_v3_trainer(client, srv, monkeypatch):
     assert captured["args"][0].endswith("train_v3.py")
     assert captured["args"][captured["args"].index("--checkpoint") + 1] == "2500"
     srv.STATE["training"]["running"] = False
+
+
+# ── Interface v2 : duel, reset, courbe ───────────────────────
+
+def test_duel_mode_is_passed_to_runner(client, srv, monkeypatch):
+    (srv.MODELS_DIR / "iaasuka_v2_local_FINAL.pt").write_bytes(b"x")
+    captured = {}
+
+    class FakeProc:
+        pid = 1
+        stdout = iter(())
+
+        def poll(self):
+            return 0
+
+    monkeypatch.setattr(srv, "popen_python", lambda args, extra_env=None: captured.update(env=extra_env) or FakeProc())
+    monkeypatch.setattr(srv.threading, "Thread", lambda target, daemon, **kw: type("T", (), {"start": lambda self: None})())
+    srv.STATE["online"]["running"] = False
+    assert client.post("/api/start_online", json={"format": "gen9randombattle", "mode": "duel", "opponent": ""}).status_code == 400
+    assert client.post("/api/start_online", json={"format": "gen9randombattle", "mode": "duel", "opponent": "bad|name"}).status_code == 400
+    r = client.post("/api/start_online", json={"format": "gen9randombattle", "mode": "duel", "opponent": "Some Player"})
+    assert r.status_code == 200
+    cfg = json.loads(captured["env"]["IAASUKA_ONLINE_CONFIG"])
+    assert cfg["mode"] == "duel" and cfg["opponent"] == "Some Player"
+    srv.STATE["online"]["running"] = False
+    srv.STATE["online"]["process"] = None
+
+
+def test_reset_stats_also_clears_online_sessions(client, srv):
+    srv.BOT_STATS_FILE.write_text(json.dumps({"sessions": [{"battles": 5, "wins": 3, "source": "online_runner_v2"}]}), encoding="utf-8")
+    assert client.get("/api/online/stats").get_json()["total_battles"] == 5
+    client.post("/api/reset_stats")
+    assert client.get("/api/online/stats").get_json()["total_battles"] == 0
+
+
+def test_training_history_points_and_evals(client, srv):
+    t = srv.STATE["training"]
+    t.update({"history": [], "evals": [], "target": 0, "log_lines": server.LogBuffer(10)})
+    for n in (1, 50, 100, 150, 200, 260):
+        server.parse_train_line(f"[ {n:5d}/1000] WIN  | WR:  50.0% | WR100:  {40 + n / 100:.1f}% | Lvl: 45/100 | vs X | 100 c/h")
+    server.parse_train_line("  Checkpoint -> iaasuka_v3_best.pt | Niveau: 52/100 | Eval vs Heuristique: 52.0% (nouveau record)")
+    server.parse_train_line("  Checkpoint -> iaasuka_v3_latest.pt | Niveau: 52/100 | Eval vs Heuristique: 52.0% (record: 52.0%)")
+    body = client.get("/api/train/history").get_json()
+    assert [p[0] for p in body["points"]] == [100, 200]
+    assert body["evals"] == [[260, 52.0]]
+    assert body["target"] == 1000

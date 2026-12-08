@@ -4,7 +4,8 @@ IAASUKA - session en ligne sur Pokemon Showdown (ladder officiel).
 Lance par server.py. La configuration arrive par variables d'environnement
 pour ne jamais ecrire le mot de passe sur le disque :
   IAASUKA_ONLINE_CONFIG       JSON : username, format, team, intro_message,
-                              n_battles, model_path, backend_url
+                              n_battles, model_path, backend_url,
+                              mode (ladder|duel), opponent
   IAASUKA_SHOWDOWN_PASSWORD   mot de passe du compte (optionnel)
 """
 
@@ -161,6 +162,10 @@ async def play(cfg):
             except Exception:
                 pass
 
+    duel_opponent = (cfg.get("opponent") or "").strip() if cfg.get("mode") == "duel" else ""
+    if duel_opponent:
+        print(f"Mode duel : defis envoyes a {duel_opponent}", flush=True)
+
     monitor = asyncio.create_task(room_monitor())
     total = won = 0
     last_ckpt = None
@@ -169,9 +174,13 @@ async def play(cfg):
         for i in range(cfg["n_battles"]):
             if not is_v3:
                 player.reset_trajectory()
-            print(f"Recherche match {i + 1}/{cfg['n_battles']}...", flush=True)
             known = set(player.battles)
-            await player.ladder(1)
+            if duel_opponent:
+                print(f"Recherche match {i + 1}/{cfg['n_battles']} : defi envoye a {duel_opponent}...", flush=True)
+                await player.send_challenges(duel_opponent, 1)
+            else:
+                print(f"Recherche match {i + 1}/{cfg['n_battles']}...", flush=True)
+                await player.ladder(1)
             await asyncio.sleep(0.5)
 
             finished = [b for tag, b in player.battles.items() if tag not in known and b.finished]

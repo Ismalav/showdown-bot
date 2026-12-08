@@ -134,7 +134,8 @@ STATE = {
         "battles": 0, "wins": 0, "phase": 1, "phase_name": "Imitation",
         "wr_total": 0.0, "wr_recent": 0.0, "speed": 0, "level": 0,
         "last_result": "", "checkpoint": "", "session_recorded": False,
-        "log_lines": LogBuffer(500),
+        "log_lines": LogBuffer(500), "target": 0, "stopping": False,
+        "history": [], "evals": [],
     },
     "online": {
         "running": False, "process": None, "battles": 0, "wins": 0,
@@ -598,12 +599,16 @@ def current_brain_info(checkpoints=None):
     if t["running"]:
         checkpoint_name = t.get("checkpoint")
         checkpoint_path = next((c["path"] for c in checkpoints if c["name"] == checkpoint_name), None)
-        wr = round(t["wr_total"] or t["wr_recent"], 1)
+        # Le niveau affiche est celui de l'evaluation (vs heuristique), pas le taux de la
+        # session d'entrainement, qui melange des adversaires faibles et gonfle le chiffre.
+        evals = t.get("evals") or []
+        wr = evals[-1][1] if evals else None
+        level = t.get("level") or (estimate_bot_level(wr) if wr is not None else 0)
         return {
             "name": checkpoint_name or "Cerveau en entrainement",
             "path": checkpoint_path,
             "wr": wr,
-            "level": estimate_bot_level(wr),
+            "level": level,
             "source": "training",
             "selection": "training",
         }
@@ -626,6 +631,15 @@ def parse_train_line(line):
                     try: t["speed"] = int(float(p.strip().replace("c/h","").strip()))
                     except: pass
             t["wins"]  = round(t["battles"] * t["wr_total"] / 100)
+            total = re.match(r"\[\s*\d+\s*/\s*(\d+)\]", line)
+            if total: t["target"] = int(total.group(1))
+            # Courbe de progression : un point tous les 100 combats (taille bornee).
+            hist = t.setdefault("history", [])
+            # WR100 n'a de sens qu'apres 100 combats.
+            if t["battles"] >= 100 and (not hist or t["battles"] - hist[-1][0] >= 100 or t["battles"] < hist[-1][0]):
+                hist.append([t["battles"], t["wr_recent"]])
+                if len(hist) > 2000:
+                    del hist[::2]
             lvl = re.search(r"Lvl:\s*(\d+)", line)
             t["level"] = int(lvl.group(1)) if lvl else compute_level(t["phase"], t["wr_recent"], t["battles"])
         except: pass
@@ -637,6 +651,12 @@ def parse_train_line(line):
     if "Checkpoint ->" in line:
         try: t["checkpoint"] = line.split("Checkpoint ->", 1)[1].split("|", 1)[0].strip()
         except: pass
+        ev = re.search(r"Eval vs Heuristique:\s*([\d.]+)%", line)
+        if ev:
+            # best et latest sont ecrits apres la meme evaluation : un seul point par evaluation.
+            evals = t.setdefault("evals", [])
+            if not evals or evals[-1][0] != t["battles"]:
+                evals.append([t["battles"], float(ev.group(1))])
     if line.startswith("Cerveau charge :"):
         try: t["checkpoint"] = line.split(":", 1)[1].strip()
         except: pass
@@ -711,6 +731,7 @@ def stream_train(proc):
     proc.wait()
     STATE["training"]["running"] = False
     STATE["training"]["process"] = None
+    STATE["training"]["stopping"] = False
     record_session()
 
 # ══ TRAINING ══════════════════════════════════════════════════
@@ -734,7 +755,8 @@ def train_start():
     t.update({"running": True, "battles": 0, "wins": 0, "wr_total": 0.0, "wr_recent": 0.0,
                "phase": 1, "phase_name": "Imitation", "speed": 0, "level": 0,
                "last_result": "", "checkpoint": "", "session_recorded": False,
-               "log_lines": LogBuffer(500), "start_time": time.time()})
+               "log_lines": LogBuffer(500), "start_time": time.time(),
+               "target": n_battles, "stopping": False, "history": [], "evals": []})
     try: STOP_TRAINING_FILE.unlink()
     except OSError: pass
     try:
@@ -758,6 +780,7 @@ def train_stop():
     # cerveau FINAL puis s'arrete. (SIGINT n'existe pas pour Popen sous Windows.)
     try: STOP_TRAINING_FILE.write_text("stop", encoding="utf-8")
     except OSError: pass
+    t["stopping"] = True
 
     def _force_stop_later():
         deadline = time.time() + 45
@@ -778,6 +801,12 @@ def train_status():
                     "phase_name": t["phase_name"], "speed": t["speed"], "level": t["level"],
                     "elapsed": int(time.time()-t["start_time"]) if t["start_time"] else 0})
 
+@app.route("/api/train/history")
+def train_history():
+    t = STATE["training"]
+    return jsonify({"points": t.get("history", []), "evals": t.get("evals", []),
+                    "target": t.get("target", 0), "running": t["running"]})
+
 @app.route("/api/train/logs")
 @app.route("/api/logs")
 def train_logs():
@@ -797,6 +826,10 @@ def online_start():
     fmt            = str(data.get("format", "gen9randombattle") or "gen9randombattle")
     team           = str(data.get("team", "") or "").strip()
     intro_message  = str(data.get("intro_message", "") or "").strip()
+    mode           = "duel" if str(data.get("mode", "ladder")) == "duel" else "ladder"
+    opponent       = str(data.get("opponent", "") or "").strip()
+    if mode == "duel" and not re.fullmatch(r"[A-Za-z0-9 _.\-]{1,18}", opponent):
+        return jsonify({"error": "Pseudo adverse invalide pour le duel"}), 400
     try:
         n_battles = max(1, int(data.get("n_battles", 10)))
     except (TypeError, ValueError):
@@ -826,6 +859,8 @@ def online_start():
         "model_path": model["path"],
         "backend_url": BACKEND_URL,
         "learn": bool(data.get("learn_online", True)),
+        "mode": mode,
+        "opponent": opponent,
     }
     try:
         # Le mot de passe passe par l'environnement du processus : jamais ecrit sur disque.
@@ -1071,6 +1106,8 @@ def reset_stats():
     global GLOBAL_STATS
     GLOBAL_STATS = empty_stats()
     save_stats(GLOBAL_STATS)
+    # L'onglet Stats affiche aussi les sessions en ligne : on les vide avec le reste.
+    write_json_atomic(BOT_STATS_FILE, {"sessions": []})
     return jsonify({"ok": True})
 
 @app.route("/api/checkpoints")
@@ -1146,6 +1183,11 @@ def status():
         "training_running": t["running"], "online_running": o["running"],
         "training": t["running"], "online": o["running"],
         "online_stop_after_battle": o.get("stop_after_battle", False),
+        "training_stopping": t.get("stopping", False), "target": t.get("target", 0),
+        "elapsed": int(time.time() - t["start_time"]) if t["running"] and t["start_time"] else 0,
+        "last_eval": (t.get("evals") or [[0, None]])[-1][1],
+        "online_battles": o["battles"], "online_wins": o["wins"], "online_wr": o["wr"],
+        "online_room": o.get("current_battle_room"),
         "level": display_brain.get("level", 0), "phase": t["phase"], "phase_name": t["phase_name"],
         "battles": t["battles"], "wr_total": t["wr_total"], "wr100": t["wr_recent"], "speed": t["speed"],
         "last_result": t.get("last_result"), "checkpoint": t.get("checkpoint"),
