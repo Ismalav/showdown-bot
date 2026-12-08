@@ -99,6 +99,7 @@ function showPage(name) {
   if (name === 'training') { loadHistory(); requestAnimationFrame(renderChart); }
   if (name === 'battle') loadBattle();
   if (name === 'stats') loadStats();
+  if (name === 'online' || name === 'teams') loadTeams(); // équipes ajoutées ailleurs (API, autre fenêtre)
   if (name === 'teams') renderTeamManager();
   if (name === 'brains') renderBrains();
   document.querySelector('main').scrollTop = 0;
