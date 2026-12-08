@@ -17,6 +17,9 @@ run("npx tsc -p tsconfig.json");
 // 2. Showdown precompile (l'app le lance avec --skip-build, sans Node installe)
 if (!fs.existsSync(path.join(SHOWDOWN, "node_modules"))) run("npm install --no-audit --no-fund", SHOWDOWN);
 run(`"${process.execPath}" build`, SHOWDOWN);
+// Calculateur de degats (reflexes du bot en ligne)
+const CALC = path.join(ROOT, "runtime", "calc");
+if (!fs.existsSync(path.join(CALC, "node_modules", "@smogon", "calc"))) run("npm install --no-audit --no-fund", CALC);
 const cfg = path.join(SHOWDOWN, "config", "config.js");
 if (!fs.existsSync(cfg)) fs.copyFileSync(path.join(SHOWDOWN, "config", "config-example.js"), cfg);
 

@@ -46,6 +46,14 @@ class ActorCritic(nn.Module):
             action, logp = int(a.item()), float(dist.log_prob(a).item())
         return action, logp, float(value.item())
 
+    @torch.no_grad()
+    def logp_of(self, obs_np, mask_np, action):
+        """Log-probabilite d'une action imposee (ex. un reflexe du calculateur)."""
+        obs = torch.as_tensor(obs_np, dtype=torch.float32).unsqueeze(0)
+        mask = torch.as_tensor(mask_np, dtype=torch.bool).unsqueeze(0)
+        logits, _ = self(obs, mask)
+        return float(torch.log_softmax(logits, -1)[0, action].item())
+
 
 def save_brain(model, path, meta=None):
     path = Path(path)
