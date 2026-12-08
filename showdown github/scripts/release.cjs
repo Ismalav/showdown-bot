@@ -36,7 +36,9 @@ run("node scripts/build-app.cjs");
 const zipName = `IAASUKA-${version}-win.zip`;
 const zip = path.join(RELEASE, zipName);
 fs.rmSync(zip, { force: true });
-run(`tar -a -c -f "${zip}" -C "${path.join(RELEASE, "win-unpacked")}" .`);
+// tar de Windows (bsdtar, sait faire des .zip) : le tar GNU de Git Bash ne comprend pas « C:\ ».
+const tar = process.platform === "win32" ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe") : "tar";
+run(`"${tar}" -a -c -f "${zip}" -C "${path.join(RELEASE, "win-unpacked")}" .`);
 const setup = path.join(RELEASE, `IAASUKA-Next-Setup-${version}.exe`);
 
 // 4. Commit + publication GitHub
