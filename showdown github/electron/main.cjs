@@ -68,6 +68,17 @@ function seedData(dir) {
     const dest = path.join(models, f);
     if (!fs.existsSync(dest)) fs.copyFileSync(path.join(seed, f), dest);
   }
+  // Mise a jour : le cerveau livre remplace le "best" local s'il est meilleur a l'evaluation.
+  const best = "iaasuka_v3_best.pt";
+  const wr = (file) => {
+    try { return Number(JSON.parse(fs.readFileSync(file, "utf8")).best_wr) || 0; } catch { return 0; }
+  };
+  const seedBest = path.join(seed, best);
+  const localBest = path.join(models, best);
+  if (fs.existsSync(seedBest) && wr(seedBest + ".json") > wr(localBest + ".json")) {
+    fs.copyFileSync(seedBest, localBest);
+    fs.copyFileSync(seedBest + ".json", localBest + ".json");
+  }
 }
 
 async function resolvePython() {
