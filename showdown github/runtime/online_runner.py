@@ -22,11 +22,16 @@ BASE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE_DIR))
 
 from train_local import RLPlayer, PolicyNet, OBS_SIZE, CONFIG, update_policy  # noqa: E402
+from ai.model import ARCH as V3_ARCH, load_brain, save_brain  # noqa: E402
+from ai.player import NeuralPlayer  # noqa: E402
+from ai.ppo import ppo_update  # noqa: E402
 from poke_env.ps_client.account_configuration import AccountConfiguration  # noqa: E402
 from poke_env.ps_client.ps_client import PSClient  # noqa: E402
 from poke_env.ps_client.server_configuration import ServerConfiguration  # noqa: E402
 
 ONLINE_LR = 5e-5
+V3_ONLINE_LR = 1e-5
+V3_UPDATE_EVERY = 4  # combats entre deux mises a jour du cerveau v3
 # Modifiables pour tester contre le serveur local (ws://localhost:8000/showdown/websocket).
 SHOWDOWN_WS = os.environ.get("IAASUKA_SHOWDOWN_WS", "wss://sim3.psim.us/showdown/websocket")
 SHOWDOWN_AUTH = os.environ.get("IAASUKA_SHOWDOWN_AUTH", "https://play.pokemonshowdown.com/action.php?")
@@ -91,12 +96,22 @@ def stop_requested(backend_url):
 async def play(cfg):
     model_path = Path(cfg["model_path"])
     run_id = int(time.time())
-    final_path = model_path.parent / "iaasuka_online_FINAL.pt"
+    learn = bool(cfg.get("learn", True))
 
-    policy = PolicyNet(OBS_SIZE, 10, CONFIG["net_arch"])
-    policy.load_state_dict(torch.load(model_path, map_location="cpu", weights_only=True))
-    policy.eval()
-    optimizer = torch.optim.Adam(policy.parameters(), lr=ONLINE_LR)
+    raw = torch.load(model_path, map_location="cpu", weights_only=False)
+    is_v3 = isinstance(raw, dict) and raw.get("arch") == V3_ARCH
+    if is_v3:
+        model, meta = load_brain(model_path)
+        optimizer = torch.optim.Adam(model.parameters(), lr=V3_ONLINE_LR)
+        # Le cerveau "best" n'est jamais modifie en ligne : on apprend dans une copie.
+        final_path = model_path.parent / "iaasuka_v3_online.pt"
+        policy = None
+    else:
+        final_path = model_path.parent / "iaasuka_online_FINAL.pt"
+        policy = PolicyNet(OBS_SIZE, 10, CONFIG["net_arch"])
+        policy.load_state_dict(raw)
+        policy.eval()
+        optimizer = torch.optim.Adam(policy.parameters(), lr=ONLINE_LR)
 
     PSClient.log_in = patched_log_in
     username = cfg.get("username") or "IAASUKA"
@@ -105,8 +120,7 @@ async def play(cfg):
         if cfg["password"]
         else AccountConfiguration.generate(username, rand=True)
     )
-    player = RLPlayer(
-        policy=policy,
+    common = dict(
         battle_format=cfg.get("format") or "gen9randombattle",
         server_configuration=ServerConfiguration(SHOWDOWN_WS, SHOWDOWN_AUTH),
         account_configuration=account_cfg,
@@ -114,12 +128,18 @@ async def play(cfg):
         team=cfg.get("team") or None,
         intro_message=cfg.get("intro_message") or None,
     )
+    if is_v3:
+        player = NeuralPlayer(model, mode="greedy", **common)
+    else:
+        player = RLPlayer(policy=policy, **common)
 
     print(f"Connecte en tant que {player.username}", flush=True)
     print(f"Format: {cfg.get('format') or 'gen9randombattle'} | Cerveau: {model_path.name}", flush=True)
     if cfg.get("team"):
         print("Equipe perso chargee", flush=True)
-    print(f"Apprentissage online actif | lr={ONLINE_LR}", flush=True)
+    if is_v3:
+        print(f"Cerveau v3 | niveau d'evaluation {meta.get('best_wr', '?')}% vs heuristique", flush=True)
+    print(f"Apprentissage online {'actif' if learn else 'desactive'}", flush=True)
     print("En attente de matchs...", flush=True)
 
     # Signale au serveur la room du combat en cours (pour l'onglet "Combat").
@@ -144,9 +164,11 @@ async def play(cfg):
     monitor = asyncio.create_task(room_monitor())
     total = won = 0
     last_ckpt = None
+    pending_episodes = []
     try:
         for i in range(cfg["n_battles"]):
-            player.reset_trajectory()
+            if not is_v3:
+                player.reset_trajectory()
             print(f"Recherche match {i + 1}/{cfg['n_battles']}...", flush=True)
             known = set(player.battles)
             await player.ladder(1)
@@ -163,29 +185,39 @@ async def play(cfg):
             wr = round(won / total * 100, 1)
 
             # Aucune decision prise : le combat s'est fini par un forfait.
+            episodes = player.pop_episodes() if is_v3 else []
+            decided = bool(episodes and episodes[-1]["steps"]) if is_v3 else bool(player.trajectory)
             ff_tag = ""
-            if not player.trajectory:
+            if not decided:
                 ff_tag = " | FF: BOT" if not is_win else " | FF: OPP"
             print(f"Combat {total}: {'WIN' if is_win else 'LOSE'} | WR: {wr}% | WINS: {won}{ff_tag}", flush=True)
 
-            player.finalize_trajectory(battle)
-            policy.train()
-            loss = update_policy(policy, optimizer, player.trajectory)
-            policy.eval()
+            if is_v3:
+                pending_episodes.extend(episodes)
+                if learn and len(pending_episodes) >= V3_UPDATE_EVERY:
+                    stats = ppo_update(model, optimizer, pending_episodes, epochs=2, minibatch=128)
+                    pending_episodes = []
+                    save_brain(model, final_path, {**meta, "online_battles": meta.get("online_battles", 0) + total})
+                    print(f"Apprentissage online: loss={stats.get('loss', 0):.4f}", flush=True)
+                    print(f"Online checkpoint -> {final_path.name} | Alias: {final_path.name} | Niveau: {round(wr)}/100", flush=True)
+            elif learn:
+                player.finalize_trajectory(battle)
+                policy.train()
+                loss = update_policy(policy, optimizer, player.trajectory)
+                policy.eval()
 
-            # Un seul checkpoint par session (le plus recent) + l'alias FINAL,
-            # au lieu d'un nouveau fichier a chaque combat.
-            ckpt = model_path.parent / f"iaasuka_online_{run_id}_{total}combats_{wr:.1f}wr.pt"
-            torch.save(policy.state_dict(), ckpt)
-            torch.save(policy.state_dict(), final_path)
-            if last_ckpt and last_ckpt != ckpt:
-                try:
-                    last_ckpt.unlink()
-                except OSError:
-                    pass
-            last_ckpt = ckpt
-            print(f"Apprentissage online: loss={loss:.4f}", flush=True)
-            print(f"Online checkpoint -> {ckpt.name} | Alias: {final_path.name} | Niveau: {round(wr)}/100", flush=True)
+                # Un seul checkpoint par session (le plus recent) + l'alias FINAL.
+                ckpt = model_path.parent / f"iaasuka_online_{run_id}_{total}combats_{wr:.1f}wr.pt"
+                torch.save(policy.state_dict(), ckpt)
+                torch.save(policy.state_dict(), final_path)
+                if last_ckpt and last_ckpt != ckpt:
+                    try:
+                        last_ckpt.unlink()
+                    except OSError:
+                        pass
+                last_ckpt = ckpt
+                print(f"Apprentissage online: loss={loss:.4f}", flush=True)
+                print(f"Online checkpoint -> {ckpt.name} | Alias: {final_path.name} | Niveau: {round(wr)}/100", flush=True)
 
             # Libere la memoire des combats termines.
             try:

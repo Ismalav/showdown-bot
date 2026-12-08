@@ -1,4 +1,27 @@
 import { spawn, spawnSync, ChildProcessWithoutNullStreams } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+/** Termine un processus et tous ses enfants. */
+export function killTree(pid: number) {
+  if (process.platform === "win32") {
+    spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true });
+  } else {
+    try {
+      process.kill(pid, "SIGTERM");
+    } catch {
+      // deja termine
+    }
+  }
+}
+
+function isAlive(pid: number) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export type ServiceName = "showdown" | "legacyBackend";
 
@@ -24,7 +47,8 @@ const MAX_LOG_LINES = 1200;
 export class ProcessManager {
   private services: Map<ServiceName, ManagedService> = new Map();
 
-  constructor(configs: ServiceConfig[]) {
+  /** pidFile : memorise les processus lances, pour les nettoyer si l'app a ete tuee brutalement. */
+  constructor(configs: ServiceConfig[], private pidFile?: string) {
     for (const config of configs) {
       this.services.set(config.name, {
         config,
@@ -32,6 +56,30 @@ export class ProcessManager {
         logs: [],
         status: "stopped",
       });
+    }
+  }
+
+  /** Arrete les services restes orphelins apres un arret brutal de l'application. */
+  cleanupStale() {
+    if (!this.pidFile || !existsSync(this.pidFile)) return;
+    try {
+      const pids = JSON.parse(readFileSync(this.pidFile, "utf8")) as number[];
+      for (const pid of pids) {
+        if (pid && pid !== process.pid && isAlive(pid)) killTree(pid);
+      }
+    } catch {
+      // fichier illisible : on ignore
+    }
+    this.savePids();
+  }
+
+  private savePids() {
+    if (!this.pidFile) return;
+    const pids = [...this.services.values()].map((s) => s.process?.pid).filter((p): p is number => !!p);
+    try {
+      writeFileSync(this.pidFile, JSON.stringify(pids));
+    } catch {
+      // dossier en lecture seule : sans importance
     }
   }
 
@@ -112,6 +160,7 @@ export class ProcessManager {
 
     child.on("spawn", () => {
       service.status = "running";
+      this.savePids();
       pushLog(`Service ${service.config.name} started (pid=${child.pid})`);
     });
 
@@ -126,6 +175,7 @@ export class ProcessManager {
       err.flush();
       pushLog(`Service ${service.config.name} exited (code=${code}, signal=${signal})`);
       service.process = null;
+      this.savePids();
       if (service.status !== "stopped") {
         service.status = code === 0 ? "stopped" : "error";
       }
@@ -155,7 +205,7 @@ export class ProcessManager {
 
       if (process.platform === "win32" && proc.pid) {
         // Sous Windows, kill() ne tue pas les enfants (entrainement, session online...).
-        spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { windowsHide: true });
+        killTree(proc.pid);
       } else {
         proc.kill("SIGTERM");
       }

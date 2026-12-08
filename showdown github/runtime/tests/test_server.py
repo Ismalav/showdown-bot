@@ -203,7 +203,7 @@ def test_online_password_never_written_to_disk(client, srv, monkeypatch):
         return FakeProc()
 
     monkeypatch.setattr(srv, "popen_python", fake_popen)
-    monkeypatch.setattr(srv.threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda self: None})())
+    monkeypatch.setattr(srv.threading, "Thread", lambda target, daemon, **kw: type("T", (), {"start": lambda self: None})())
     srv.STATE["online"]["running"] = False
     r = client.post("/api/start_online", json={
         "format": "gen9randombattle", "username": "Bot", "password": "s3cret", "n_battles": 2,
@@ -217,3 +217,37 @@ def test_online_password_never_written_to_disk(client, srv, monkeypatch):
         assert "s3cret" not in f.read_text(encoding="utf-8")
     srv.STATE["online"]["running"] = False
     srv.STATE["online"]["process"] = None
+
+
+def test_v3_brain_is_default_and_shows_eval_level(srv):
+    (srv.MODELS_DIR / "iaasuka_v2_local_FINAL.pt").write_bytes(b"x")
+    (srv.MODELS_DIR / "iaasuka_v3_best.pt").write_bytes(b"x")
+    (srv.MODELS_DIR / "iaasuka_v3_best.pt.json").write_text(
+        json.dumps({"arch": "iaasuka-v3", "best_wr": 57.5, "battles": 4000}), encoding="utf-8")
+    auto = srv.resolve_checkpoint("auto")
+    assert auto["name"] == "iaasuka_v3_best.pt"
+    assert auto["wr"] == 57.5 and auto["level"] == 58 and auto["is_v3"]
+
+
+def test_training_uses_v3_trainer(client, srv, monkeypatch):
+    captured = {}
+
+    class FakeProc:
+        pid = 1
+        stdout = iter(())
+
+        def poll(self):
+            return 0
+
+        def wait(self, timeout=None):
+            return 0
+
+    monkeypatch.setattr(srv, "popen_python", lambda args, extra_env=None: captured.setdefault("args", args) and FakeProc())
+    monkeypatch.setattr(srv.threading, "Thread", lambda target, daemon, **kw: type("T", (), {"start": lambda self: None})())
+    srv.STATE["training"]["running"] = False
+    srv.STATE["online"]["running"] = False
+    r = client.post("/api/start_training", json={"battles": 100, "checkpoint": 10})
+    assert r.status_code == 200
+    assert captured["args"][0].endswith("train_v3.py")
+    assert captured["args"][captured["args"].index("--checkpoint") + 1] == "2500"
+    srv.STATE["training"]["running"] = False
