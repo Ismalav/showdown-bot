@@ -83,7 +83,7 @@ function setSegmented(el, value) {
 }
 
 // ── Navigation ──────────────────────────────────────────────
-const PAGES = ['training', 'online', 'battle', 'brains', 'teams', 'stats'];
+const PAGES = ['training', 'online', 'battle', 'brains', 'teams', 'stats', 'stream'];
 
 function showPage(name) {
   if (!PAGES.includes(name)) name = 'training';
@@ -93,6 +93,9 @@ function showPage(name) {
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === name));
   document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${name}`));
   renderPageTitle();
+  document.body.classList.toggle('streaming', name === 'stream');
+  if (name === 'stream') { S.beforeStream = S.beforeStream || 'training'; loadHistory(); requestAnimationFrame(renderStream); }
+  else S.beforeStream = name;
   if (name === 'training') { loadHistory(); requestAnimationFrame(renderChart); }
   if (name === 'battle') loadBattle();
   if (name === 'stats') loadStats();
@@ -183,6 +186,7 @@ function onLanguageChange() {
   renderBrains();
   renderChart();
   if (S.status) renderStatus(S.status);
+  renderStream();
   if (S.page === 'stats') loadStats();
   renderBattleHeader();
   renderUpdate(lastAppInfo);
@@ -366,6 +370,7 @@ function renderStatus(st) {
   }
 
   renderSideBrain();
+  if (S.page === 'stream') renderStream();
   if (S.page === 'battle' && (st.online_room || null) !== S.battleRoom) loadBattle();
 }
 
@@ -436,6 +441,7 @@ async function pollTrainLogs() {
   if (d.total < S.trainTotal) $('train-term').innerHTML = '';
   S.trainTotal = d.total;
   appendLines($('train-term'), d.lines, classifyTrainLine);
+  collectStreamEvents(d.lines, 'training');
 }
 
 // ── Graphique de progression ────────────────────────────────
@@ -446,8 +452,10 @@ async function loadHistory() {
   renderChart();
 }
 
-function renderChart() {
-  const wrap = $('train-chart');
+function renderChart() { drawChart('train-chart'); drawChart('stream-chart'); }
+
+function drawChart(wrapId) {
+  const wrap = $(wrapId);
   if (!wrap || !wrap.offsetParent) return;
   const pts = S.history.points.filter((p) => p[0] >= 100);
   const evals = S.history.evals;
@@ -492,10 +500,10 @@ function renderChart() {
 
   wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('chart_title'))}">
     <g class="axis">${g}</g>${ref}<path class="area" d="${area}"/><path class="line" d="${line}"/>${dots}${evalLabel}
-    <line class="cross" id="cx" y1="${m.t}" y2="${m.t + ih}" visibility="hidden"/><circle class="hover-dot" id="cd" r="4.5" visibility="hidden"/>
-    <rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="chart-hit"/></svg><div class="tooltip" id="chart-tt"></div>`;
+    <line class="cross" id="${wrapId}-cx" y1="${m.t}" y2="${m.t + ih}" visibility="hidden"/><circle class="hover-dot" id="${wrapId}-cd" r="4.5" visibility="hidden"/>
+    <rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="${wrapId}-hit"/></svg><div class="tooltip" id="${wrapId}-tt"></div>`;
 
-  const hit = $('chart-hit'), tt = $('chart-tt'), cx = $('cx'), cd = $('cd');
+  const hit = $(`${wrapId}-hit`), tt = $(`${wrapId}-tt`), cx = $(`${wrapId}-cx`), cd = $(`${wrapId}-cd`);
   const hide = () => { tt.style.display = 'none'; cx.setAttribute('visibility', 'hidden'); cd.setAttribute('visibility', 'hidden'); };
   hit.addEventListener('mouseleave', hide);
   hit.addEventListener('mousemove', (ev) => {
@@ -773,6 +781,7 @@ async function pollOnlineLogs() {
     if (m) S.botName = m[1].trim();
   });
   appendLines($('online-term'), d.lines.filter((l) => !/^(ROOM:|ROOM_END)/.test(l)), classifyOnlineLine, 400);
+  collectStreamEvents(d.lines, 'online');
 }
 
 // ── Combat en direct (WebSocket vers le serveur officiel) ───
@@ -1035,8 +1044,103 @@ async function installUpdate() {
   updPoll = setInterval(async () => renderUpdate(await appInfo()), 700);
 }
 
+
+// ── Mode stream (écran plein pour partage d'écran) ──────────
+const STREAM = { training: { results: [], events: [] }, online: { results: [], events: [] } };
+
+function collectStreamEvents(lines, source) {
+  const bucket = STREAM[source];
+  const time = new Date().toLocaleTimeString(I18N.locale(), { hour: '2-digit', minute: '2-digit' });
+  lines.forEach((line) => {
+    let m;
+    if (source === 'training' && (m = line.match(/^\[\s*(\d+)\s*\/\s*\d+\]\s*(WIN|LOSE).*?\|\s*vs\s+(.+?)\s*\|/))) {
+      bucket.results.push({ win: m[2] === 'WIN', opp: m[3].replace(/^vs\s+/, '') });
+    } else if (source === 'online' && (m = line.match(/^Combat\s+(\d+):\s*(WIN|LOSE)/))) {
+      bucket.results.push({ win: m[2] === 'WIN', opp: '' });
+      bucket.events.push({ time, text: line, kind: m[2] === 'WIN' ? 'good' : 'bad' });
+    } else if (source === 'training' && (m = line.match(/Checkpoint -> (\S+) \| Niveau: (\d+)\/100 \| Eval vs Heuristique: ([\d.]+)%(.*)/))) {
+      const record = /nouveau record/.test(m[4]);
+      bucket.events.push({ time, kind: record ? 'good' : 'info',
+        text: t(record ? 'stream_ev_record' : 'stream_ev_eval', { v: pct(Number(m[3])) }) });
+    } else if (source === 'training' && /\*\*\* PHASE (\d)/.test(line)) {
+      const ph = line.match(/\*\*\* PHASE (\d)/)[1];
+      bucket.events.push({ time, kind: 'info', text: t('stream_ev_phase', { name: t(`phase_${ph}`) }) });
+    }
+  });
+  if (bucket.results.length > 60) bucket.results.splice(0, bucket.results.length - 60);
+  if (bucket.events.length > 30) bucket.events.splice(0, bucket.events.length - 30);
+  if (S.page === 'stream') renderStreamLists();
+}
+
+function streamSource() {
+  const st = S.status || {};
+  return st.online && !st.training ? 'online' : 'training';
+}
+
+function renderStream() {
+  if (S.page !== 'stream') return;
+  const st = S.status || {};
+  const src = streamSource();
+  const live = src === 'online' ? !!st.online : !!st.training;
+  $('st-state').textContent = t(live ? (src === 'online' ? (st.online_room ? 'state_battle' : 'stream_online') : 'stream_training') : 'stream_idle');
+  $('st-live').classList.toggle('on', live);
+  const brain = st.active_brain || selectedBrain() || st.default_brain;
+  $('st-brain').textContent = brain ? `${brainLabel(brain)} · ${t('level_of', { n: brain.level || 0 })}` : '';
+  const tiles = src === 'online'
+    ? [
+      [t('battles'), nf(st.online_battles || 0), st.online_room || ''],
+      [t('wins'), nf(st.online_wins || 0), ''],
+      [t('losses'), nf((st.online_battles || 0) - (st.online_wins || 0)), ''],
+      [t('winrate'), st.online_battles ? pct(st.online_wr) : '—', ''],
+    ]
+    : [
+      [t('kpi_battles'), nf(st.battles || 0), st.target ? t('of_target', { n: nf(st.target) }) + (st.training && st.speed && st.target > st.battles ? ' · ' + t('remaining', { d: duration((st.target - st.battles) / st.speed * 3600) }) : '') : ''],
+      [t('kpi_wr100'), st.battles ? pct(st.wr100) : '—', st.battles ? t('wr_session', { v: pct(st.wr_total) }) : ''],
+      [t('kpi_eval'), st.last_eval !== null && st.last_eval !== undefined ? pct(st.last_eval) : '—', t('kpi_eval_sub')],
+      [t('kpi_speed'), st.speed ? nf(st.speed) : '—', t('per_hour')],
+    ];
+  $('st-kpis').innerHTML = tiles.map(([label, value, sub]) =>
+    `<div class="st-kpi"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="sub">${esc(sub)}</div></div>`).join('');
+  const progress = src === 'training' && st.target ? Math.min(100, (st.battles || 0) / st.target * 100) : 0;
+  $('st-progress').style.width = `${progress}%`;
+  $('st-progress-wrap').hidden = src !== 'training' || !st.target;
+  $('st-chart-card').hidden = src !== 'training';
+  if (src === 'training') drawChart('stream-chart');
+  renderStreamLists();
+}
+
+function renderStreamLists() {
+  const bucket = STREAM[streamSource()];
+  const recent = bucket.results.slice(-24);
+  const wins = recent.filter((r) => r.win).length;
+  $('st-results').innerHTML = recent.length
+    ? recent.map((r) => `<span class="res ${r.win ? 'w' : 'l'}" title="${esc(r.opp)}">${r.win ? t('res_w') : t('res_l')}</span>`).join('')
+    : `<span class="muted">${esc(t('stream_no_results'))}</span>`;
+  $('st-results-sum').textContent = recent.length ? t('stream_recent_sum', { w: wins, n: recent.length }) : '';
+  $('st-events').innerHTML = bucket.events.length
+    ? bucket.events.slice().reverse().slice(0, 8).map((e) =>
+      `<div class="ev ${e.kind}"><time>${esc(e.time)}</time><span>${esc(e.text)}</span></div>`).join('')
+    : `<div class="muted">${esc(t('stream_no_events'))}</div>`;
+}
+
+function enterStream() {
+  S.beforeStream = S.page === 'stream' ? 'training' : S.page;
+  showPage('stream');
+  if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+}
+
+function exitStream() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  showPage(S.beforeStream && S.beforeStream !== 'stream' ? S.beforeStream : 'training');
+}
+
 // ── Branchements ────────────────────────────────────────────
 function bind() {
+  $('stream-btn').addEventListener('click', enterStream);
+  $('st-exit').addEventListener('click', exitStream);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.page === 'stream') exitStream(); });
   document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => showPage(b.dataset.page)));
   document.addEventListener('click', (e) => {
     const go = e.target.closest('[data-goto]');
@@ -1154,9 +1258,9 @@ async function init() {
   loadHistory();
 
   setInterval(refreshStatus, 2000);
-  setInterval(() => { if (S.page === 'training' || S.status?.training) pollTrainLogs(); }, 1500);
+  setInterval(() => { if (S.page === 'training' || S.page === 'stream' || S.status?.training) pollTrainLogs(); }, 1500);
   setInterval(pollOnlineLogs, 1500);
-  setInterval(() => { if (S.page === 'training') loadHistory(); }, 5000);
+  setInterval(() => { if (S.page === 'training' || S.page === 'stream') loadHistory(); }, 5000);
   setInterval(() => { if (S.page === 'stats') loadStats(); }, 4000);
   setInterval(() => { if (S.page === 'battle') loadBattle(); }, 1500);
 
