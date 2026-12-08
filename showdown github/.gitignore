@@ -2,3 +2,14 @@ node_modules/
 dist/
 .env
 .DS_Store
+.venv/
+__pycache__/
+*.pyc
+dist-app/
+runtime/_online_runner.py
+runtime/stop_training.flag
+runtime/*.tmp
+runtime/pokemon-showdown/config/config.js
+runtime/pokemon-showdown/node_modules/
+runtime/pokemon-showdown/dist/
+.pytest_cache/

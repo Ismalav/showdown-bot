@@ -1,4 +1,4 @@
-import { spawn, ChildProcessWithoutNullStreams } from "node:child_process";
+import { spawn, spawnSync, ChildProcessWithoutNullStreams } from "node:child_process";
 
 export type ServiceName = "showdown" | "legacyBackend";
 
@@ -70,9 +70,12 @@ export class ProcessManager {
       cwd: service.config.cwd,
       env: {
         ...process.env,
+        PYTHONIOENCODING: "utf-8",
+        PYTHONUNBUFFERED: "1",
         ...service.config.env,
       },
       stdio: "pipe",
+      windowsHide: true,
     });
 
     service.process = child;
@@ -85,15 +88,27 @@ export class ProcessManager {
       }
     };
 
-    child.stdout.on("data", (buffer) => {
-      const text = buffer.toString("utf8");
-      text.split(/\r?\n/).filter(Boolean).forEach((line: string) => pushLog(line));
-    });
-
-    child.stderr.on("data", (buffer) => {
-      const text = buffer.toString("utf8");
-      text.split(/\r?\n/).filter(Boolean).forEach((line: string) => pushLog(`[stderr] ${line}`));
-    });
+    // Un morceau recu ne s'arrete pas forcement en fin de ligne :
+    // on garde la fin incomplete pour le morceau suivant.
+    const lineReader = (prefix: string) => {
+      let pending = "";
+      return {
+        push(buffer: Buffer) {
+          pending += buffer.toString("utf8");
+          const parts = pending.split(/\r?\n/);
+          pending = parts.pop() ?? "";
+          for (const line of parts) if (line) pushLog(prefix + line);
+        },
+        flush() {
+          if (pending) pushLog(prefix + pending);
+          pending = "";
+        },
+      };
+    };
+    const out = lineReader("");
+    const err = lineReader("[stderr] ");
+    child.stdout.on("data", (buffer: Buffer) => out.push(buffer));
+    child.stderr.on("data", (buffer: Buffer) => err.push(buffer));
 
     child.on("spawn", () => {
       service.status = "running";
@@ -107,6 +122,8 @@ export class ProcessManager {
     });
 
     child.on("exit", (code, signal) => {
+      out.flush();
+      err.flush();
       pushLog(`Service ${service.config.name} exited (code=${code}, signal=${signal})`);
       service.process = null;
       if (service.status !== "stopped") {
@@ -134,7 +151,14 @@ export class ProcessManager {
       };
 
       proc.once("exit", () => finish());
-      proc.kill("SIGTERM");
+      if (proc.exitCode !== null) return finish();
+
+      if (process.platform === "win32" && proc.pid) {
+        // Sous Windows, kill() ne tue pas les enfants (entrainement, session online...).
+        spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { windowsHide: true });
+      } else {
+        proc.kill("SIGTERM");
+      }
 
       setTimeout(() => {
         if (proc.exitCode === null) {

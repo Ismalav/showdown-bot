@@ -142,7 +142,7 @@ app.get("*", (_req, res) => {
   res.sendFile(path.join(root, "public", "index.html"));
 });
 
-const server = app.listen(port, async () => {
+const server = app.listen(port, "127.0.0.1", async () => {
   console.log(`IAASUKA Next running on http://127.0.0.1:${port}`);
   if (process.env.AUTO_START_SERVICES === "1") {
     await manager.start("showdown");
@@ -158,3 +158,4 @@ const shutdown = async () => {
 
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
+if (process.platform === "win32") process.on("SIGHUP", shutdown); // fenetre de console fermee

@@ -57,7 +57,7 @@ if errorlevel 1 (
 popd
 
 set "PYTHON_CMD=.venv\Scripts\python.exe"
-%PYTHON_CMD% -c "import flask, flask_cors" >nul 2>&1
+%PYTHON_CMD% -c "import flask, flask_cors, requests, poke_env, torch" >nul 2>&1
 if errorlevel 1 (
   echo [IAASUKA App] Installing Python dependencies for legacy backend...
   %PYTHON_CMD% -m pip install -r runtime\requirements.txt
