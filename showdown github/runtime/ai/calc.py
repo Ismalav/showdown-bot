@@ -236,6 +236,27 @@ def reflex(battle, res, req=None):
     return i, f"{mid} met KO a coup sur ({why})"
 
 
+def useless_switch(battle, res, action):
+    """Si aucune attaque possible ne fait de degats (ex. Colere bloquee contre un Fee),
+    renvoie (index du remplacant, raison) ; sinon None."""
+    if not res or not res.get("ok") or action >= 8:
+        return None
+    moves = list(battle.available_moves)[:4]
+    switches = list(battle.available_switches)[:5]
+    if not moves or not switches:
+        return None
+    dmg = res.get("myMoves") or {}
+    for mv in moves:
+        d = dmg.get(mv.id)
+        if d is None or d["max"] > 0:
+            return None  # attaque de statut ou qui fait des degats : on laisse le reseau
+    from .teampreview import matchup
+    opp = battle.opponent_active_pokemon
+    best = max(range(len(switches)), key=lambda j: matchup(switches[j], opp))
+    names = "/".join(mv.id for mv in moves)
+    return best, f"{names} ne fait aucun degat -> changement vers {switches[best].species}"
+
+
 class CalcReflexMixin:
     """A placer avant NeuralPlayer : impose l'attaque qui met KO a coup sur."""
 
@@ -253,6 +274,12 @@ class CalcReflexMixin:
             if req is None or not battle.available_moves:
                 return None
             res = self.calc.request(req)
+            sw = useless_switch(battle, res, action)
+            if sw is not None:
+                forced = 8 + sw[0]
+                if forced < len(mask) and mask[forced]:
+                    print(f"[calc] reflexe : {sw[1]}", flush=True)
+                    return forced
             pick = reflex(battle, res, req)
             if pick is None:
                 return None
