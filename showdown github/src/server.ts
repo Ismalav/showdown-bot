@@ -60,6 +60,9 @@ export async function startServer(opts: ServerOptions = {}) {
     IAASUKA_DATA_DIR: dataDir,
     IAASUKA_BACKEND_PORT: String(backendPort),
     IAASUKA_PARENT_PID: String(process.pid),
+    // Node pour le calculateur de degats (dans l'app : Electron joue le role de Node).
+    IAASUKA_NODE_CMD: opts.nodeCmd ?? "node",
+    ...(opts.nodeEnv?.ELECTRON_RUN_AS_NODE ? { IAASUKA_NODE_ELECTRON: "1" } : {}),
   };
   const services: ServiceConfig[] = [
     {

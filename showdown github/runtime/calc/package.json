@@ -1,0 +1,8 @@
+{
+  "name": "iaasuka-calc",
+  "private": true,
+  "description": "Calculateur de degats du bot (moteur du calc Smogon)",
+  "dependencies": {
+    "@smogon/calc": "0.12.0"
+  }
+}

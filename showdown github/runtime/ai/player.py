@@ -126,12 +126,20 @@ class NeuralPlayer(Player):
             action, logp, value = teacher_action, 0.0, 0.0
         else:
             action, logp, value = self.model.act(obs, mask, greedy=(self.mode == "greedy"))
+            forced = self.reflex_action(battle, mask, action)
+            if forced is not None and forced != action and mask[forced]:
+                action = forced
+                logp = self.model.logp_of(obs, mask, action)
 
         traj.append({
             "obs": obs, "mask": mask, "action": action, "logp": logp, "value": value,
             "reward": 0.0, "teacher": teacher_action,
         })
         return action_to_order(self, battle, action)
+
+    def reflex_action(self, battle, mask, action):
+        """Point d'accroche : renvoyer une action pour remplacer celle du reseau (sinon None)."""
+        return None
 
     def _battle_finished_callback(self, battle):
         tag = battle.battle_tag

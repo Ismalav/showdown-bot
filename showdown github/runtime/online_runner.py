@@ -24,7 +24,13 @@ sys.path.insert(0, str(BASE_DIR))
 
 from train_local import RLPlayer, PolicyNet, OBS_SIZE, CONFIG, update_policy  # noqa: E402
 from ai.model import ARCH as V3_ARCH, load_brain, save_brain  # noqa: E402
+from ai.calc import CalcReflexMixin  # noqa: E402
+from ai.chat import ChatCommandsMixin  # noqa: E402
 from ai.player import NeuralPlayer  # noqa: E402
+
+
+class OnlineNeuralPlayer(ChatCommandsMixin, CalcReflexMixin, NeuralPlayer):
+    """Cerveau v3 + calculateur de degats (reflexes KO) + commandes de chat ($help...)."""
 from ai.ppo import ppo_update  # noqa: E402
 from poke_env.ps_client.account_configuration import AccountConfiguration  # noqa: E402
 from poke_env.ps_client.ps_client import PSClient  # noqa: E402
@@ -130,7 +136,7 @@ async def play(cfg):
         intro_message=cfg.get("intro_message") or None,
     )
     if is_v3:
-        player = NeuralPlayer(model, mode="greedy", **common)
+        player = OnlineNeuralPlayer(model, mode="greedy", calc_team=cfg.get("team") or None, **common)
     else:
         player = RLPlayer(policy=policy, **common)
 

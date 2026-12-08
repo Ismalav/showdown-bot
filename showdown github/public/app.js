@@ -587,9 +587,10 @@ const formatNeedsTeam = (fmt) => !!fmt && !['random', 'battlefactory', 'challeng
 const formatKey = (fmt) => (fmt || '').toLowerCase().replace(/^gen\d+/, '') || fmt;
 
 // ── Équipes ─────────────────────────────────────────────────
-async function loadTeams() {
+async function loadTeams(retries = 0) {
   const d = await api('/teams');
-  if (d.error) return;
+  // Au démarrage, le serveur Python peut ne pas être prêt : on réessaie.
+  if (d.error) { if (retries > 0) setTimeout(() => loadTeams(retries - 1), 2000); return; }
   setTeams(d);
 }
 
@@ -1270,7 +1271,7 @@ async function init() {
   window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 
   await refreshStatus();
-  loadTeams();
+  loadTeams(30);
   pollTrainLogs();
   pollOnlineLogs();
   loadHistory();
