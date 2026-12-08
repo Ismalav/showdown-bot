@@ -1,8 +1,8 @@
 {
   "name": "iaasuka-next",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "IAASUKA Next - TypeScript control center for Pokemon Showdown bot",
+  "description": "IAASUKA Next - bot Pokemon Showdown avec IA",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -10,14 +10,12 @@
     "start": "tsx src/server.ts",
     "start:all": "cross-env AUTO_START_SERVICES=1 tsx src/server.ts",
     "typecheck": "tsc --noEmit",
-    "app:open": "wait-on http://127.0.0.1:5177 && electron .",
-    "app:dev": "concurrently -k \"npm run start:all\" \"wait-on http://127.0.0.1:5177 && electron .\"",
-    "app:build": "electron-builder --mac",
-    "app:build:win": "electron-builder --win",
-    "app:build:win:portable": "electron-builder --win portable",
-    "app:build:all": "electron-builder --mac --win",
+    "app:dev": "npm run build:server && electron .",
+    "app:build:win": "node scripts/build-app.cjs",
     "test": "npm run typecheck && npm run test:py",
-    "test:py": "node -e \"const p=process.platform==='win32'?'.venv/Scripts/python.exe':'.venv/bin/python';require('child_process').execFileSync(p,['-m','pytest','runtime/tests','-q'],{stdio:'inherit'})\""
+    "test:py": "node -e \"const p=process.platform==='win32'?'.venv/Scripts/python.exe':'.venv/bin/python';require('child_process').execFileSync(p,['-m','pytest','runtime/tests','-q'],{stdio:'inherit'})\"",
+    "build:server": "tsc -p tsconfig.json",
+    "release": "node scripts/release.cjs"
   },
   "dependencies": {
     "express": "^4.21.2"
@@ -27,8 +25,8 @@
     "@types/node": "^22.13.14",
     "concurrently": "^9.1.2",
     "cross-env": "^7.0.3",
-    "electron": "^35.1.5",
-    "electron-builder": "^24.13.3",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "wait-on": "^8.0.3"
@@ -36,25 +34,31 @@
   "build": {
     "appId": "com.iaasuka.next",
     "productName": "IAASUKA Next",
-    "files": [
-      "electron/**/*",
-      "public/**/*",
-      "runtime/**/*",
-      "src/**/*",
-      "data/**/*",
-      "package.json",
-      "package-lock.json"
-    ],
+    "executableName": "IAASUKA",
+    "asar": false,
     "directories": {
-      "output": "dist-app"
+      "output": "release"
     },
-    "mac": {
-      "icon": "assets/maraiste.icns",
-      "target": [
-        "dmg"
-      ],
-      "category": "public.app-category.developer-tools"
-    },
+    "files": [
+      "package.json",
+      "dist/**/*",
+      "public/**/*",
+      "electron/**/*",
+      "assets/maraiste.png",
+      "seed-models/**/*",
+      "runtime/**/*",
+      "!runtime/models/**",
+      "!runtime/tests/**",
+      "!runtime/**/__pycache__/**",
+      "!runtime/*.json",
+      "!runtime/*.flag",
+      "!runtime/.venv/**",
+      "!runtime/pokemon-showdown/test/**",
+      "!runtime/pokemon-showdown/logs/**/*.txt",
+      "!runtime/pokemon-showdown/databases/*.db*",
+      "!runtime/pokemon-showdown/.github/**",
+      "runtime/smogon_moves_cache.json"
+    ],
     "win": {
       "icon": "assets/maraiste.ico",
       "target": [
@@ -63,22 +67,20 @@
           "arch": [
             "x64"
           ]
-        },
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
         }
-      ]
+      ],
+      "artifactName": "IAASUKA-Next-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "IAASUKA Next"
     }
   },
   "engines": {
     "node": ">=18"
-  }
+  },
+  "author": "Ismalav"
 }

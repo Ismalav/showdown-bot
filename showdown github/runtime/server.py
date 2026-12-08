@@ -19,62 +19,29 @@ PORT = int(os.environ.get("IAASUKA_BACKEND_PORT", "50562"))
 BACKEND_URL = f"http://127.0.0.1:{PORT}"
 
 BASE_DIR   = Path(__file__).resolve().parent
-MODELS_DIR = BASE_DIR / "models"
-STATS_FILE = BASE_DIR / "stats.json"
-BOT_STATS_FILE = BASE_DIR / "bot_stats.json"
-TEAMS_FILE = BASE_DIR / "teams.json"
-STOP_TRAINING_FILE = BASE_DIR / "stop_training.flag"
+# Donnees de l'utilisateur : dans l'application installee, un dossier a part
+# (AppData) pour que les mises a jour n'y touchent jamais.
+DATA_DIR   = Path(os.environ.get("IAASUKA_DATA_DIR") or BASE_DIR).resolve()
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+MODELS_DIR = DATA_DIR / "models"
+STATS_FILE = DATA_DIR / "stats.json"
+BOT_STATS_FILE = DATA_DIR / "bot_stats.json"
+TEAMS_FILE = DATA_DIR / "teams.json"
+STOP_TRAINING_FILE = DATA_DIR / "stop_training.flag"
+V3_BEST = "iaasuka_v3_best.pt"
 ICON_FILE  = BASE_DIR.parent / "assets" / "maraiste.png"
 MODELS_DIR.mkdir(exist_ok=True)
 CHECKPOINT_RE = re.compile(r"_(?P<battles>\d+)combats_(?P<wr>\d+(?:\.\d+)?)wr\.pt$", re.IGNORECASE)
 
 PHASE_NAMES = {
-    1: "Random 100%",
-    2: "MaxBasePower 100%",
-    3: "70% MaxBase + 30% Heuristique",
-    4: "40% MaxBase + 60% Heuristique",
-    5: "Heuristique 100%",
+    1: "Imitation",
+    2: "Renforcement",
 }
 
 def resolve_python_executable():
-    configured = str(os.environ.get("PYTHON_CMD", "") or "").strip()
-    candidates = []
-    if configured:
-        configured_path = Path(configured)
-        if not configured_path.is_absolute():
-            configured_path = (BASE_DIR.parent / configured_path).resolve()
-        candidates.append(configured_path)
-
-    if os.name == "nt":
-        candidates.extend([
-            BASE_DIR / ".venv" / "Scripts" / "python.exe",
-            BASE_DIR.parent / ".venv" / "Scripts" / "python.exe",
-            BASE_DIR.parent.parent / ".venv" / "Scripts" / "python.exe",
-            BASE_DIR.parent / "iaasuka-env" / "Scripts" / "python.exe",
-            BASE_DIR.parent.parent / "iaasuka-env" / "Scripts" / "python.exe",
-        ])
-
-    candidates.extend([
-        BASE_DIR / ".venv" / "bin" / "python",
-        BASE_DIR.parent / ".venv" / "bin" / "python",
-        BASE_DIR.parent.parent / ".venv" / "bin" / "python",
-        BASE_DIR.parent / "iaasuka-env" / "bin" / "python",
-        BASE_DIR.parent.parent / "iaasuka-env" / "bin" / "python",
-        Path(sys.executable),
-    ])
-
-    for candidate in candidates:
-        try:
-            c = Path(candidate)
-            if not c.exists():
-                continue
-            if os.name == "nt" and c.suffix.lower() != ".exe":
-                continue
-            return str(c)
-        except Exception:
-            continue
-
-    return sys.executable
+    """Les scripts enfants tournent avec le meme Python que ce serveur."""
+    configured = str(os.environ.get("IAASUKA_CHILD_PYTHON", "") or "").strip()
+    return configured or sys.executable
 
 class LogBuffer:
     """Tampon de logs borne avec un compteur qui ne fait qu'augmenter.
@@ -164,7 +131,7 @@ def kill_process_tree(proc):
 STATE = {
     "training": {
         "running": False, "process": None, "pid": None, "start_time": None,
-        "battles": 0, "wins": 0, "phase": 1, "phase_name": "Random 100%",
+        "battles": 0, "wins": 0, "phase": 1, "phase_name": "Imitation",
         "wr_total": 0.0, "wr_recent": 0.0, "speed": 0, "level": 0,
         "last_result": "", "checkpoint": "", "session_recorded": False,
         "log_lines": LogBuffer(500),
@@ -515,10 +482,25 @@ def parse_checkpoint_name(name):
     if not m: return {"battles": None, "wr": None}
     return {"battles": int(m.group("battles")), "wr": float(m.group("wr"))}
 
+def read_brain_meta(path):
+    """Infos d'un cerveau v3 (fichier .json a cote du .pt)."""
+    side = Path(str(path) + ".json")
+    if side.exists():
+        try:
+            data = json.loads(side.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else None
+        except Exception:
+            return None
+    return None
+
 def checkpoint_info_from_path(path):
     p = Path(path)
     parsed = parse_checkpoint_name(p.name)
     wr = parsed["wr"]
+    meta = read_brain_meta(p) if p.name.startswith("iaasuka_v3_") else None
+    if meta:
+        wr = meta.get("best_wr") if p.name == V3_BEST else meta.get("last_eval_wr", meta.get("best_wr"))
+        parsed["battles"] = meta.get("battles")
     return {
         "name": p.name,
         "path": str(p),
@@ -528,7 +510,9 @@ def checkpoint_info_from_path(path):
         "wr": wr,
         "level": estimate_bot_level(wr),
         "level_source": "checkpoint_name" if wr is not None else None,
-        "is_final": "FINAL" in p.name,
+        "is_final": "FINAL" in p.name or p.name == V3_BEST,
+        "is_v3": p.name.startswith("iaasuka_v3_"),
+        "wr_source": "eval_vs_heuristique" if meta else "nom_du_fichier",
         "is_auto": False,
     }
 
@@ -537,7 +521,7 @@ _CHECKPOINT_LOCK = threading.Lock()
 
 def _checkpoint_cache_key():
     try:
-        files = [(p.name, p.stat().st_mtime_ns) for p in MODELS_DIR.glob("*.pt")]
+        files = [(p.name, p.stat().st_mtime_ns) for p in MODELS_DIR.glob("*.pt*")]
     except OSError:
         files = []
     stats_mtime = BOT_STATS_FILE.stat().st_mtime_ns if BOT_STATS_FILE.exists() else 0
@@ -575,7 +559,10 @@ def _scan_checkpoints():
             p["battles"] = fallback["battles"]
             p["level"] = estimate_bot_level(p["wr"])
             p["level_source"] = "family_checkpoint" if family_fallback else "latest_checkpoint"
-    auto_pick = next((p for p in pts if p["is_final"]), None) or (pts[0] if pts else None)
+    # Par defaut : le meilleur cerveau v3, sinon l'ancien FINAL.
+    auto_pick = (next((p for p in pts if p["name"] == V3_BEST), None)
+                 or next((p for p in pts if p["is_final"]), None)
+                 or (pts[0] if pts else None))
     if auto_pick:
         for p in pts: p["is_auto"] = p["path"] == auto_pick["path"]
     return pts
@@ -639,7 +626,8 @@ def parse_train_line(line):
                     try: t["speed"] = int(float(p.strip().replace("c/h","").strip()))
                     except: pass
             t["wins"]  = round(t["battles"] * t["wr_total"] / 100)
-            t["level"] = compute_level(t["phase"], t["wr_recent"], t["battles"])
+            lvl = re.search(r"Lvl:\s*(\d+)", line)
+            t["level"] = int(lvl.group(1)) if lvl else compute_level(t["phase"], t["wr_recent"], t["battles"])
         except: pass
     if "*** PHASE" in line:
         try:
@@ -736,20 +724,21 @@ def train_start():
     if STATE["online"]["running"]: return jsonify({"error": "Une session online est en cours"}), 400
     try:
         n_battles = max(1, int(data.get("battles", 50000)))
-        ckpt_every = max(1, int(data.get("checkpoint", 500)))
+        # v3 : "checkpoint" = evaluation tous les N combats (une evaluation coute 200 combats).
+        ckpt_every = max(2500, int(data.get("checkpoint", 5000)))
     except (TypeError, ValueError):
         return jsonify({"error": "Parametres invalides"}), 400
     fmt = str(data.get("format", "gen9randombattle") or "gen9randombattle").strip()
     if not re.fullmatch(r"[a-z0-9]+", fmt):
         return jsonify({"error": "Format invalide"}), 400
     t.update({"running": True, "battles": 0, "wins": 0, "wr_total": 0.0, "wr_recent": 0.0,
-               "phase": 1, "phase_name": "Random 100%", "speed": 0, "level": 0,
+               "phase": 1, "phase_name": "Imitation", "speed": 0, "level": 0,
                "last_result": "", "checkpoint": "", "session_recorded": False,
                "log_lines": LogBuffer(500), "start_time": time.time()})
     try: STOP_TRAINING_FILE.unlink()
     except OSError: pass
     try:
-        proc = popen_python([str(BASE_DIR/"train_local.py"),
+        proc = popen_python([str(BASE_DIR/"train_v3.py"),
                              "--battles", str(n_battles),
                              "--checkpoint", str(ckpt_every),
                              "--format", fmt])
@@ -836,6 +825,7 @@ def online_start():
         "n_battles": n_battles,
         "model_path": model["path"],
         "backend_url": BACKEND_URL,
+        "learn": bool(data.get("learn_online", True)),
     }
     try:
         # Le mot de passe passe par l'environnement du processus : jamais ecrit sur disque.
@@ -1170,8 +1160,44 @@ def shutdown_children():
     kill_process_tree(STATE["training"].get("process"))
     kill_process_tree(STATE["online"].get("process"))
 
+def _parent_alive(pid):
+    if os.name == "nt":
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        handle = k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        ok = k32.GetExitCodeProcess(handle, ctypes.byref(code))
+        k32.CloseHandle(handle)
+        return bool(ok) and code.value == 259  # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+def watch_parent():
+    """Si l'application qui nous a lance disparait, on s'arrete (avec nos enfants)."""
+    try:
+        pid = int(os.environ.get("IAASUKA_PARENT_PID", "0"))
+    except ValueError:
+        return
+    if pid <= 0:
+        return
+
+    def loop():
+        while True:
+            time.sleep(2)
+            if not _parent_alive(pid):
+                shutdown_children()
+                os._exit(0)
+
+    threading.Thread(target=loop, daemon=True).start()
+
 if __name__ == "__main__":
     import atexit
+    watch_parent()
     atexit.register(shutdown_children)
     print(f"IAASUKA MONSTER API - http://{HOST}:{PORT}", flush=True)
     app.run(host=HOST, port=PORT, debug=False, use_reloader=False, threaded=True)

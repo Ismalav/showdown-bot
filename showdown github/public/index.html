@@ -537,11 +537,8 @@ header {
   <div class="level-bar-bg"><div class="level-bar-fill" id="lvl-bar" style="width:0%"></div></div>
   <div id="lvl-meta" style="margin-top:8px;font-size:11px;color:var(--text2);word-break:break-word;">Auto -> aucun cerveau détecté</div>
   <div class="phase-row">
-    <span class="phase-tag" data-p="1">Phase 1 · Random</span>
-    <span class="phase-tag" data-p="2">Phase 2 · MaxBase</span>
-    <span class="phase-tag" data-p="3">Phase 3 · Mix 70/30</span>
-    <span class="phase-tag" data-p="4">Phase 4 · Mix 40/60</span>
-    <span class="phase-tag" data-p="5">Phase 5 · Heuristique</span>
+    <span class="phase-tag" data-p="1">Phase 1 · Imitation</span>
+    <span class="phase-tag" data-p="2">Phase 2 · Renforcement</span>
   </div>
 </div>
 
@@ -568,8 +565,8 @@ header {
   <div class="g2">
     <div class="card">
       <div class="card-title">Contrôle entraînement</div>
-      <div class="field"><label>Nombre de combats</label><input type="number" id="t-battles" value="50000" min="100" step="1000"></div>
-      <div class="field"><label>Checkpoint tous les N combats</label><input type="number" id="t-ckpt" value="500" min="100" step="100"></div>
+      <div class="field"><label>Nombre de combats</label><input type="number" id="t-battles" value="20000" min="500" step="1000"></div>
+      <div class="field"><label>Évaluation tous les N combats</label><input type="number" id="t-ckpt" value="5000" min="2500" step="500" title="Le cerveau est testé (400 combats contre l'heuristique) et n'est gardé que s'il bat son record."></div>
       <div class="btn-row">
         <button class="btn btn-blue"  id="btn-start-t" onclick="startTrain()">▶ Démarrer</button>
         <button class="btn btn-red"   id="btn-stop-t"  onclick="stopTrain()" disabled>■ Arrêter</button>
@@ -1485,7 +1482,7 @@ const TRANSLATIONS = {
     level_label: 'Niveau du cerveau actif', level: 'Niveau', auto: 'Auto',
     level_unavailable: 'Niveau indisponible', no_brain: 'Aucun cerveau détecté', training_running_brain: 'Entraînement en cours',
     auto_prefix: 'Auto -> ', selected_prefix: 'Sélectionné -> ', online_prefix: 'En ligne -> ', current_session: 'En cours',
-    phase_tag_1: 'Phase 1 · Random', phase_tag_2: 'Phase 2 · MaxBase', phase_tag_3: 'Phase 3 · Mix 70/30', phase_tag_4: 'Phase 4 · Mix 40/60', phase_tag_5: 'Phase 5 · Heuristique',
+    phase_tag_1: 'Phase 1 · Imitation', phase_tag_2: 'Phase 2 · Renforcement', phase_tag_3: 'Phase 3 · Mix 70/30', phase_tag_4: 'Phase 4 · Mix 40/60', phase_tag_5: 'Phase 5 · Heuristique',
     tab_training: '⚡ Entraînement', tab_online: '🌐 En ligne', tab_stats: '📊 Stats', tab_battle: '⚔️ Combat', tab_teams: '🧩 Équipes',
     battles: 'Combats', wr_total: 'WR Total', wr_100: 'WR 100', phase: 'Phase', speed: 'c/h',
     form_battles: 'Nombre de combats', form_ckpt: 'Checkpoint tous les N combats',
@@ -1526,7 +1523,7 @@ const TRANSLATIONS = {
     level_label: 'Active Brain Level', level: 'Level', auto: 'Auto',
     level_unavailable: 'Level unavailable', no_brain: 'No brain detected', training_running_brain: 'Training in progress',
     auto_prefix: 'Auto -> ', selected_prefix: 'Selected -> ', online_prefix: 'Online -> ', current_session: 'Running',
-    phase_tag_1: 'P1 · Random', phase_tag_2: 'P2 · MaxBase', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · Heuristic',
+    phase_tag_1: 'P1 · Imitation', phase_tag_2: 'P2 · Reinforcement', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · Heuristic',
     tab_training: '⚡ Training', tab_online: '🌐 Online', tab_stats: '📊 Stats', tab_battle: '⚔️ Battle', tab_teams: '🧩 Teams',
     battles: 'Battles', wr_total: 'WR Total', wr_100: 'WR 100', phase: 'Phase', speed: 'b/h',
     form_battles: 'Number of battles', form_ckpt: 'Checkpoint every N battles',
@@ -1567,7 +1564,7 @@ const TRANSLATIONS = {
     level_label: 'Nivel del Cerebro Activo', level: 'Nivel', auto: 'Auto',
     level_unavailable: 'Nivel no disponible', no_brain: 'Ningún cerebro detectado', training_running_brain: 'Entrenamiento en curso',
     auto_prefix: 'Auto -> ', selected_prefix: 'Seleccionado -> ', online_prefix: 'En línea -> ', current_session: 'En curso',
-    phase_tag_1: 'P1 · Random', phase_tag_2: 'P2 · MaxBase', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · Heurística',
+    phase_tag_1: 'P1 · Imitation', phase_tag_2: 'P2 · Reinforcement', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · Heurística',
     tab_training: '⚡ Entrenamiento', tab_online: '🌐 En línea', tab_stats: '📊 Estadísticas', tab_battle: '⚔️ Combate', tab_teams: '🧩 Equipos',
     battles: 'Combates', wr_total: 'WR Total', wr_100: 'WR 100', phase: 'Fase', speed: 'c/h',
     form_battles: 'Número de combates', form_ckpt: 'Checkpoint cada N combates',
@@ -1608,7 +1605,7 @@ const TRANSLATIONS = {
     level_label: 'Level des aktiven Gehirns', level: 'Level', auto: 'Auto',
     level_unavailable: 'Level nicht verfügbar', no_brain: 'Kein Gehirn erkannt', training_running_brain: 'Training läuft',
     auto_prefix: 'Auto -> ', selected_prefix: 'Ausgewählt -> ', online_prefix: 'Online -> ', current_session: 'Laufend',
-    phase_tag_1: 'P1 · Random', phase_tag_2: 'P2 · MaxBase', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · Heuristik',
+    phase_tag_1: 'P1 · Imitation', phase_tag_2: 'P2 · Reinforcement', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · Heuristik',
     tab_training: '⚡ Training', tab_online: '🌐 Online', tab_stats: '📊 Statistiken', tab_battle: '⚔️ Kampf', tab_teams: '🧩 Teams',
     battles: 'Kämpfe', wr_total: 'WR Gesamt', wr_100: 'WR 100', phase: 'Phase', speed: 'k/h',
     form_battles: 'Anzahl der Kämpfe', form_ckpt: 'Checkpoint alle N Kämpfe',
@@ -1649,7 +1646,7 @@ const TRANSLATIONS = {
     level_label: 'アクティブな脳のレベル', level: 'レベル', auto: '自動',
     level_unavailable: 'レベル情報なし', no_brain: 'ブレインが見つかりません', training_running_brain: 'トレーニング中',
     auto_prefix: '自動 -> ', selected_prefix: '選択中 -> ', online_prefix: 'オンライン -> ', current_session: '進行中',
-    phase_tag_1: 'P1 · Random', phase_tag_2: 'P2 · MaxBase', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · ヒューリスティック',
+    phase_tag_1: 'P1 · Imitation', phase_tag_2: 'P2 · Reinforcement', phase_tag_3: 'P3 · Mix 70/30', phase_tag_4: 'P4 · Mix 40/60', phase_tag_5: 'P5 · ヒューリスティック',
     tab_training: '⚡ トレーニング', tab_online: '🌐 オンライン', tab_stats: '📊 統計', tab_battle: '⚔️ 対戦', tab_teams: '🧩 チーム',
     battles: 'バトル', wr_total: 'WR 合計', wr_100: 'WR 100', phase: 'フェーズ', speed: 'b/h',
     form_battles: 'バトル数', form_ckpt: 'N バトルごとにチェックポイント',
@@ -2585,6 +2582,64 @@ document.addEventListener('click', e => {
   btn.appendChild(r);
   r.addEventListener('animationend', () => r.remove());
 });
+</script>
+
+<!-- Mises a jour de l'application (uniquement dans l'app de bureau) -->
+<div id="upd-banner" style="display:none;position:fixed;right:18px;bottom:18px;z-index:9999;max-width:360px;background:#111923;border:1px solid #00c2ff55;border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px #0008;color:#e6edf3;font:13px/1.45 'Segoe UI',system-ui,sans-serif">
+  <div style="font-weight:600;font-size:14px;margin-bottom:4px">Mise à jour disponible : <span id="upd-version"></span></div>
+  <div id="upd-msg" style="color:#8b98a5;margin-bottom:10px">Tes cerveaux, stats et équipes sont conservés.</div>
+  <div style="height:6px;background:#1b2430;border-radius:99px;overflow:hidden;display:none;margin-bottom:10px" id="upd-bar"><div id="upd-fill" style="height:100%;width:0;background:linear-gradient(90deg,#00c2ff,#00ff88)"></div></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button id="upd-later" style="background:none;border:1px solid #2b3644;color:#8b98a5;border-radius:8px;padding:6px 12px;cursor:pointer">Plus tard</button>
+    <button id="upd-install" style="background:#00c2ff;border:none;color:#00131c;font-weight:600;border-radius:8px;padding:6px 12px;cursor:pointer">Installer et redémarrer</button>
+  </div>
+</div>
+<div id="app-version" style="position:fixed;left:10px;bottom:6px;z-index:9998;color:#4d5966;font:11px 'Segoe UI',system-ui,sans-serif;pointer-events:none"></div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let dismissed = null;
+  let polling = null;
+  async function info() {
+    try { return await fetch('/api/next/app').then(r => r.json()); } catch { return null; }
+  }
+  function render(d) {
+    if (!d || !d.desktop) return;
+    $('app-version').textContent = 'IAASUKA Next v' + d.version;
+    const u = d.update || {};
+    const show = (u.available && u.latest !== dismissed) || ['downloading', 'installing'].includes(u.status);
+    $('upd-banner').style.display = show ? 'block' : 'none';
+    if (!show) return;
+    $('upd-version').textContent = 'v' + (u.latest || '');
+    const busy = u.status === 'downloading' || u.status === 'installing';
+    $('upd-bar').style.display = busy ? 'block' : 'none';
+    $('upd-install').disabled = busy;
+    $('upd-later').style.display = busy ? 'none' : '';
+    if (u.status === 'downloading') {
+      $('upd-msg').textContent = 'Téléchargement… ' + Math.round((u.progress || 0) * 100) + ' %';
+      $('upd-fill').style.width = Math.round((u.progress || 0) * 100) + '%';
+    } else if (u.status === 'installing') {
+      $('upd-msg').textContent = "Installation… l'application va redémarrer.";
+      $('upd-fill').style.width = '100%';
+    } else if (u.status === 'error') {
+      $('upd-msg').textContent = 'Erreur : ' + (u.error || 'inconnue');
+    }
+  }
+  $('upd-later').onclick = () => { dismissed = $('upd-version').textContent.replace(/^v/, ''); $('upd-banner').style.display = 'none'; };
+  $('upd-install').onclick = async () => {
+    $('upd-install').disabled = true;
+    try {
+      const r = await fetch('/api/next/app/install-update', { method: 'POST' }).then(r => r.json());
+      if (r.error) throw new Error(r.error);
+    } catch (e) { $('upd-msg').textContent = 'Erreur : ' + e.message; $('upd-install').disabled = false; return; }
+    clearInterval(polling);
+    polling = setInterval(async () => render(await info()), 700);
+  };
+  (async () => {
+    render(await info());
+    polling = setInterval(async () => render(await info()), 60000);
+  })();
+})();
 </script>
 </body>
 </html>

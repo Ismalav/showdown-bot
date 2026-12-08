@@ -13,3 +13,7 @@ runtime/pokemon-showdown/config/config.js
 runtime/pokemon-showdown/node_modules/
 runtime/pokemon-showdown/dist/
 .pytest_cache/
+release/
+seed-models/
+runtime/models/iaasuka_v3_latest.pt
+runtime/models/iaasuka_v3_online.pt

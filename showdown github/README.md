@@ -1,68 +1,71 @@
 # IAASUKA Next
 
-Bot Pokémon Showdown avec IA (PyTorch) et interface de contrôle web / bureau.
+Bot Pokémon Showdown avec une IA qui apprend (PyTorch), et une application Windows avec mises à jour intégrées.
 
-- **Entraînement local** : l'IA joue contre des bots (Random → MaxBasePower → Heuristique) sur un serveur Showdown local, avec un curriculum en 5 phases.
-- **Mode en ligne** : l'IA joue sur le ladder officiel de Pokémon Showdown et continue d'apprendre après chaque combat.
-- **Interface** : suivi en direct (niveau, winrate, logs), gestion des équipes par format, choix du cerveau (`.pt`), statistiques.
+## Installer (Windows)
 
-## Lancer (Windows)
+Télécharge `IAASUKA-Next-Setup-<version>.exe` dans les [Releases](https://github.com/Ismalav/showdown-bot/releases/latest), puis lance-le.
 
-Prérequis : [Node.js](https://nodejs.org/) 18+ et [Python](https://www.python.org/downloads/windows/) 3.10 à 3.13.
+- Au **premier lancement**, l'application installe son moteur IA (Python + PyTorch, environ 300 Mo, quelques minutes). Une connexion internet est nécessaire.
+- **Mises à jour** : quand une nouvelle version est publiée, un encart « Mise à jour disponible » apparaît dans l'application. « Installer et redémarrer » suffit.
+- Tes cerveaux, statistiques et équipes sont dans `%APPDATA%\iaasuka-next\data`. Les mises à jour n'y touchent jamais.
 
-| Fichier | Effet |
-|---|---|
-| `LANCER_WEB.bat` | Démarre tout et ouvre l'interface dans le navigateur (http://127.0.0.1:5177) |
-| `LANCER_APP.bat` | Même chose dans une fenêtre d'application (Electron) |
+## L'IA (v3)
 
-Au premier lancement, les dépendances sont installées automatiquement : environnement Python `.venv`, PyTorch, et modules Node. Ça prend quelques minutes.
+| | Ancienne IA (v2) | IAASUKA v3 |
+|---|---|---|
+| Victoires contre le bot heuristique de référence | 15 % | ~50 % (voir `iaasuka_v3_best.pt.json`) |
+| Ce que voit le réseau | 50 valeurs, dont l'efficacité des types toujours à 0 (bug) | ~210 valeurs : dégâts estimés de chaque attaque, KO possibles, vitesse, menace adverse pour chaque remplaçant, terrain, pièges… |
+| Actions | 4 attaques + 6 changements | 4 attaques, 4 attaques + Téracristal, 5 changements (actions impossibles masquées) |
+| Apprentissage | REINFORCE combat par combat, récompense de victoire jamais apprise | Imitation d'un expert, puis PPO sur des lots de 256 combats joués en parallèle |
+| Sauvegarde | Un fichier par checkpoint (300+ fichiers) | `iaasuka_v3_best.pt` n'est remplacé que s'il gagne plus souvent lors d'une évaluation de 400 combats |
 
-Sur Mac : `launch-mac.command` / `launch-app-mac.command`.
+Entraînement (onglet *Entraînement*) :
+1. **Imitation** : le réseau apprend à jouer comme un joueur heuristique solide (≈ 90 % de coups identiques).
+2. **Renforcement** : il joue contre un mélange d'adversaires (heuristique, MaxBasePower, aléatoire, ses meilleures versions précédentes) et s'améliore à partir des résultats.
+3. **Évaluation** tous les N combats : 400 combats contre l'heuristique. Le niveau affiché est ce taux de victoire.
 
-## Lancer à la main
+En ligne, le cerveau v3 joue son meilleur coup. Si l'apprentissage en ligne est activé, il apprend dans une copie (`iaasuka_v3_online.pt`) : le cerveau `best` n'est jamais abîmé par une mauvaise série.
+
+## Développement
 
 ```bash
 npm install
 cd runtime/pokemon-showdown && npm install && cd ../..
 python -m venv .venv
 .venv\Scripts\python -m pip install -r runtime/requirements-dev.txt
-npm run start:all        # puis ouvrir http://127.0.0.1:5177
+npm run start:all        # interface web sur http://127.0.0.1:5177
+npm run app:dev          # même chose dans la fenêtre de l'application
+npm test                 # vérification TypeScript + tests Python
 ```
+
+`LANCER_WEB.bat` / `LANCER_APP.bat` font l'installation et le lancement en un double-clic depuis le dépôt.
+
+### Publier une nouvelle version
+
+```bash
+npm run release                       # 2.0.0 -> 2.0.1
+npm run release -- minor "Notes…"     # 2.0.1 -> 2.1.0 avec notes de version
+```
+
+Le script construit l'installeur et l'archive de mise à jour, puis crée la release GitHub (`gh` doit être connecté). Les applications installées proposent la mise à jour dans les 6 heures, ou au prochain lancement.
+
+Le cerveau livré avec l'application est `runtime/models/iaasuka_v3_best.pt`.
 
 ## Architecture
 
 ```
-src/server.ts              Interface web + API (port 5177), démarre les deux services ci-dessous
+electron/main.cjs          Application : écran de démarrage, installation de Python, fenêtre, mises à jour
+electron/python-setup.cjs  Installe Python + PyTorch dans %LOCALAPPDATA%\IAASUKA\python (une seule fois)
+electron/updater.cjs/.ps1  Mise à jour depuis les releases GitHub
+src/server.ts              Interface + API (port 5177), lance Showdown et le moteur IA
 runtime/pokemon-showdown/  Serveur Showdown local (port 8000) pour l'entraînement
-runtime/server.py          Moteur Python / Flask (port 50562) : entraînement, mode en ligne, stats, équipes
-runtime/train_local.py     IA : observation, réseau, choix des coups, apprentissage, boucle d'entraînement
+runtime/server.py          Moteur IA (port 50562) : entraînement, mode en ligne, stats, équipes
+runtime/ai/                IA v3 : encodage du combat, réseau, joueur, PPO
+runtime/train_v3.py        Entraînement v3
 runtime/online_runner.py   Session sur le ladder officiel
-runtime/models/            Cerveaux sauvegardés (.pt)
+runtime/train_local.py     Ancienne IA (v2), conservée pour les anciens cerveaux
 public/index.html          Interface
 ```
 
-Tous les serveurs écoutent uniquement sur `127.0.0.1` : personne d'autre sur le réseau ne peut piloter le bot ni ton compte.
-
-## Tests
-
-```bash
-npm test          # vérification TypeScript + tests Python
-```
-
-Pour tester le mode en ligne sans le ladder officiel, on peut faire jouer deux instances l'une contre l'autre sur le serveur local :
-définir `IAASUKA_SHOWDOWN_WS=ws://localhost:8000/showdown/websocket` avant de lancer `runtime/online_runner.py`.
-
-## Variables d'environnement
-
-| Variable | Défaut | Rôle |
-|---|---|---|
-| `PORT` | `5177` | Port de l'interface |
-| `PYTHON_CMD` | `.venv` détecté | Python à utiliser |
-| `AUTO_START_SERVICES` | `0` (`1` avec `start:all`) | Démarrer Showdown + moteur Python automatiquement |
-| `IAASUKA_BACKEND_PORT` | `50562` | Port du moteur Python |
-| `IAASUKA_SHOWDOWN_WS` | serveur officiel | Serveur utilisé par le mode en ligne |
-
-## Créer l'application installable
-
-- Windows : `npm run app:build:win` (installeur) ou `npm run app:build:win:portable`
-- macOS : `npm run app:build`
+Tous les serveurs écoutent uniquement sur `127.0.0.1`.
