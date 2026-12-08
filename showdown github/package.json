@@ -15,7 +15,9 @@
     "app:build": "electron-builder --mac",
     "app:build:win": "electron-builder --win",
     "app:build:win:portable": "electron-builder --win portable",
-    "app:build:all": "electron-builder --mac --win"
+    "app:build:all": "electron-builder --mac --win",
+    "test": "npm run typecheck && npm run test:py",
+    "test:py": "node -e \"const p=process.platform==='win32'?'.venv/Scripts/python.exe':'.venv/bin/python';require('child_process').execFileSync(p,['-m','pytest','runtime/tests','-q'],{stdio:'inherit'})\""
   },
   "dependencies": {
     "express": "^4.21.2"

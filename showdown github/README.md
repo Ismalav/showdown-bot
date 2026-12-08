@@ -1,69 +1,68 @@
-# IAASUKA Next (TypeScript Rewrite)
+# IAASUKA Next
 
-New project in a separate folder, written in TypeScript (not Python for the core app), with a web interface, Electron desktop app, and one-click launchers for Mac/Windows.
+Bot Pokémon Showdown avec IA (PyTorch) et interface de contrôle web / bureau.
 
-## What this project provides
+- **Entraînement local** : l'IA joue contre des bots (Random → MaxBasePower → Heuristique) sur un serveur Showdown local, avec un curriculum en 5 phases.
+- **Mode en ligne** : l'IA joue sur le ladder officiel de Pokémon Showdown et continue d'apprendre après chaque combat.
+- **Interface** : suivi en direct (niveau, winrate, logs), gestion des équipes par format, choix du cerveau (`.pt`), statistiques.
 
-- Robust TypeScript backend (Express)
-- Web control interface (services + online + logs + stats)
-- One-click Mac launch via `launch-mac.command`
-- Integrated process management:
-  - Pokemon Showdown
-  - Legacy backend (`server.py`) to reuse `.pt` brains
-- Clean API to control services and the bot
+## Lancer (Windows)
 
-## Why keep the legacy backend
+Prérequis : [Node.js](https://nodejs.org/) 18+ et [Python](https://www.python.org/downloads/windows/) 3.10 à 3.13.
 
-The `.pt` brains are PyTorch models. To keep your current performance without restarting inference from scratch, IAASUKA Next orchestrates the legacy Python backend instead of removing it.
+| Fichier | Effet |
+|---|---|
+| `LANCER_WEB.bat` | Démarre tout et ouvre l'interface dans le navigateur (http://127.0.0.1:5177) |
+| `LANCER_APP.bat` | Même chose dans une fenêtre d'application (Electron) |
 
-## Getting Started (Mac)
+Au premier lancement, les dépendances sont installées automatiquement : environnement Python `.venv`, PyTorch, et modules Node. Ça prend quelques minutes.
 
-Option 1 (one click):
+Sur Mac : `launch-mac.command` / `launch-app-mac.command`.
 
-1. Double-click `launch-mac.command`
-2. Open `http://127.0.0.1:5177`
-
-Option 2 (terminal):
+## Lancer à la main
 
 ```bash
-cd iaasuka-next
 npm install
-npm run start:all
+cd runtime/pokemon-showdown && npm install && cd ../..
+python -m venv .venv
+.venv\Scripts\python -m pip install -r runtime/requirements-dev.txt
+npm run start:all        # puis ouvrir http://127.0.0.1:5177
 ```
 
-Desktop app (Electron):
+## Architecture
 
-1. Double-click `launch-app-mac.command`
+```
+src/server.ts              Interface web + API (port 5177), démarre les deux services ci-dessous
+runtime/pokemon-showdown/  Serveur Showdown local (port 8000) pour l'entraînement
+runtime/server.py          Moteur Python / Flask (port 50562) : entraînement, mode en ligne, stats, équipes
+runtime/train_local.py     IA : observation, réseau, choix des coups, apprentissage, boucle d'entraînement
+runtime/online_runner.py   Session sur le ladder officiel
+runtime/models/            Cerveaux sauvegardés (.pt)
+public/index.html          Interface
+```
 
-## Getting Started (Windows)
+Tous les serveurs écoutent uniquement sur `127.0.0.1` : personne d'autre sur le réseau ne peut piloter le bot ni ton compte.
 
-Web app + services:
+## Tests
 
-1. Double-click `launch-win.bat`
+```bash
+npm test          # vérification TypeScript + tests Python
+```
 
-Desktop app (Electron):
+Pour tester le mode en ligne sans le ladder officiel, on peut faire jouer deux instances l'une contre l'autre sur le serveur local :
+définir `IAASUKA_SHOWDOWN_WS=ws://localhost:8000/showdown/websocket` avant de lancer `runtime/online_runner.py`.
 
-1. Double-click `launch-app-win.bat`
+## Variables d'environnement
 
-## Main API
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PORT` | `5177` | Port de l'interface |
+| `PYTHON_CMD` | `.venv` détecté | Python à utiliser |
+| `AUTO_START_SERVICES` | `0` (`1` avec `start:all`) | Démarrer Showdown + moteur Python automatiquement |
+| `IAASUKA_BACKEND_PORT` | `50562` | Port du moteur Python |
+| `IAASUKA_SHOWDOWN_WS` | serveur officiel | Serveur utilisé par le mode en ligne |
 
-- `GET /api/health`
-- `GET /api/next/state`
-- `POST /api/next/services/start`
-- `POST /api/next/services/stop`
-- `GET /api/next/logs/showdown`
-- `GET /api/next/logs/legacyBackend`
-- `GET/POST /api/*` (full proxy to the legacy runtime)
+## Créer l'application installable
 
-## Build App
-
-- macOS DMG: `npm run app:build`
-- Windows NSIS: `npm run app:build:win`
-- Windows portable (no installer): `npm run app:build:win:portable`
-- both: `npm run app:build:all`
-
-## Recommended next steps
-
-- Add a desktop mode (Electron or Tauri) on top of this base
-- Add Playwright E2E tests
-- Gradually migrate the AI engine to Rust/C++ if you want zero Python
+- Windows : `npm run app:build:win` (installeur) ou `npm run app:build:win:portable`
+- macOS : `npm run app:build`

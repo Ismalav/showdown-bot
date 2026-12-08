@@ -41,7 +41,7 @@ if [ ! -d runtime/pokemon-showdown/node_modules ]; then
   cd - >/dev/null
 fi
 
-if ! "$PYTHON_CMD" -c "import flask, flask_cors" >/dev/null 2>&1; then
+if ! "$PYTHON_CMD" -c "import flask, flask_cors, requests, poke_env, torch" >/dev/null 2>&1; then
   echo "[IAASUKA Next] Installing Python dependencies for legacy backend..."
   "$PYTHON_CMD" -m pip install -r runtime/requirements.txt
 fi
