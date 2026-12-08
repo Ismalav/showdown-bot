@@ -1,5 +1,5 @@
 import express from "express";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -134,7 +134,7 @@ export async function startServer(opts: ServerOptions = {}) {
   // ── Mises a jour (application de bureau uniquement) ──
   app.get("/api/next/app", (_req, res) => {
     const d = opts.desktop;
-    res.json({ desktop: !!d, version: d?.version ?? null, update: d ? d.updateStatus() : null });
+    res.json({ desktop: !!d, version: d?.version ?? packageVersion(root), update: d ? d.updateStatus() : null });
   });
   app.post("/api/next/app/check-update", async (_req, res) => {
     if (!opts.desktop) return res.json({ desktop: false });
@@ -205,4 +205,13 @@ if (isMain) {
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
   if (process.platform === "win32") process.on("SIGHUP", shutdown); // fenetre de console fermee
+}
+
+/** Version de package.json (affichée aussi hors de l'application de bureau). */
+function packageVersion(root: string): string | null {
+  try {
+    return JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version ?? null;
+  } catch {
+    return null;
+  }
 }
