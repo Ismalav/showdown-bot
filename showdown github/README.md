@@ -27,6 +27,17 @@ Entraînement (onglet *Entraînement*) :
 
 En ligne, le cerveau v3 joue son meilleur coup. Si l'apprentissage en ligne est activé, il apprend dans une copie (`iaasuka_v3_online.pt`) : le cerveau `best` n'est jamais abîmé par une mauvaise série.
 
+### Spécialisation BSS Reg M-D
+
+L'IA s'entraîne aussi en **[Gen 9 Champions] BSS Reg M-D** (`gen9championsbssregmd`, 3 sur 6 en simple).
+
+- Peu de replays publics de bon niveau existent pour ce format : les équipes adverses sont générées à partir des statistiques Smogon (Reg M-C), puis l'IA progresse par renforcement.
+- Cerveaux BSS : `iaasuka_v3_bss_*.pt` (le cerveau Random Battle reste `iaasuka_v3_best.pt`).
+- Équipe testée pour l'IA : `runtime/teams/iaasuka-bss-claude.txt` (69 % de victoires contre le bot de référence).
+- En ligne : calculateur de dégâts (calc Smogon) et réflexes de KO / changement quand aucune attaque ne fait de dégâts.
+
+Prévu : le format en double (VGC 2026 Reg M-D), que l'IA v3 ne gère pas encore.
+
 ## Développement
 
 ```bash
