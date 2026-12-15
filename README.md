@@ -81,3 +81,7 @@ public/                    Interface (index.html, app.js, i18n.js, app.css)
 ```
 
 Tous les serveurs écoutent uniquement sur `127.0.0.1`.
+
+## À propos
+
+Projet créé par Ismalav. Une IA a aidé à la création de l'application.
