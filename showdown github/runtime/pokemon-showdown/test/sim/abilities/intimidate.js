@@ -36,8 +36,8 @@ describe('Intimidate', () => {
 			{ species: "Gengar", level: 1, item: 'leftovers', ability: 'levitate', moves: ['substitute'] },
 			{ species: "Suicune", level: 1, item: 'leftovers', ability: 'pressure', moves: ['substitute'] },
 		], [
-			{ species: "Gliscor", item: 'laggingtail', ability: 'sandveil', moves: ['uturn'] },
-			{ species: "Scizor", item: 'laggingtail', ability: 'technician', moves: ['batonpass'] },
+			{ species: "Scizor", item: 'laggingtail', ability: 'sandveil', moves: ['uturn'] },
+			{ species: "Gliscor", item: 'laggingtail', ability: 'technician', moves: ['batonpass'] },
 			{ species: "Gyarados", item: 'leftovers', ability: 'intimidate', moves: ['splash'] },
 			{ species: "Salamence", item: 'leftovers', ability: 'intimidate', moves: ['splash'] },
 		]]);
@@ -45,7 +45,7 @@ describe('Intimidate', () => {
 		battle.makeChoices('', 'switch 3, pass');
 
 		const activate = '|-ability|p2a: Gyarados|Intimidate|boost';
-		assert.equal(battle.log.filter(m => m === activate).length, 0);
+		assert.false.log(battle, activate);
 		assert.statStage(battle.p1.active[0], 'atk', 0);
 		assert.statStage(battle.p1.active[1], 'atk', 0);
 

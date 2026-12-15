@@ -2,7 +2,7 @@ export const Rulesets: import('../../../sim/dex-formats').ModdedFormatDataTable 
 	standardag: {
 		inherit: true,
 		ruleset: [
-			'Obtainable', 'Team Preview', 'Exact HP Mod', 'Cancel Mod',
+			'Obtainable', 'Team Preview', 'Exact HP Mod', 'Cancel Mod', 'Beat Up Nicknames Mod',
 		],
 	},
 	standard: {
@@ -16,7 +16,7 @@ export const Rulesets: import('../../../sim/dex-formats').ModdedFormatDataTable 
 	selfkoclause: {
 		effectType: 'Rule',
 		name: 'Self-KO Clause',
-		desc: "If a player's last Pokemon uses Self-Destruct or Explosion, they automatically lose the battle.",
+		desc: "Causes a player to lose the battle if their last Pokemon uses Self-Destruct or Explosion",
 		onBegin() {
 			this.add('rule', 'Self-KO Clause: If a player\'s last Pokemon uses Self-Destruct/Explosion, they automatically lose');
 		},

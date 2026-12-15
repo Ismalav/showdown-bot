@@ -2,7 +2,7 @@
 IAASUKA MONSTER - Serveur Flask API
 """
 
-import asyncio, json, os, re, signal, subprocess, sys, threading, time
+import copy, json, os, re, subprocess, sys, threading, time
 from collections import deque
 from datetime import datetime
 from pathlib import Path
@@ -11,81 +11,143 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 app = Flask(__name__)
-CORS(app)
+# Uniquement l'interface locale : ce serveur pilote ton compte Showdown.
+CORS(app, origins=[r"http://127\.0\.0\.1(:\d+)?", r"http://localhost(:\d+)?"])
 
-BASE_DIR   = Path(__file__).parent
-MODELS_DIR = BASE_DIR / "models"
-STATS_FILE = BASE_DIR / "stats.json"
-BOT_STATS_FILE = BASE_DIR / "bot_stats.json"
-TEAMS_FILE = BASE_DIR / "teams.json"
+HOST = os.environ.get("IAASUKA_BACKEND_HOST", "127.0.0.1")
+PORT = int(os.environ.get("IAASUKA_BACKEND_PORT", "50562"))
+BACKEND_URL = f"http://127.0.0.1:{PORT}"
+
+BASE_DIR   = Path(__file__).resolve().parent
+# Donnees de l'utilisateur : dans l'application installee, un dossier a part
+# (AppData) pour que les mises a jour n'y touchent jamais.
+DATA_DIR   = Path(os.environ.get("IAASUKA_DATA_DIR") or BASE_DIR).resolve()
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+MODELS_DIR = DATA_DIR / "models"
+STATS_FILE = DATA_DIR / "stats.json"
+BOT_STATS_FILE = DATA_DIR / "bot_stats.json"
+TEAMS_FILE = DATA_DIR / "teams.json"
+STOP_TRAINING_FILE = DATA_DIR / "stop_training.flag"
+V3_BEST = "iaasuka_v3_best.pt"
+V3_BSS_BEST = "iaasuka_v3_bss_best.pt"
+V3_BESTS = {V3_BEST, V3_BSS_BEST}
+ICON_FILE  = BASE_DIR.parent / "assets" / "maraiste.png"
 MODELS_DIR.mkdir(exist_ok=True)
 CHECKPOINT_RE = re.compile(r"_(?P<battles>\d+)combats_(?P<wr>\d+(?:\.\d+)?)wr\.pt$", re.IGNORECASE)
 
 PHASE_NAMES = {
-    1: "Random 100%",
-    2: "MaxBasePower 100%",
-    3: "70% MaxBase + 30% Heuristique",
-    4: "40% MaxBase + 60% Heuristique",
-    5: "Heuristique 100%",
+    1: "Imitation",
+    2: "Renforcement",
 }
 
 def resolve_python_executable():
-    configured = str(os.environ.get("PYTHON_CMD", "") or "").strip()
-    candidates = []
-    if configured:
-        configured_path = Path(configured)
-        if not configured_path.is_absolute():
-            configured_path = (BASE_DIR.parent / configured_path).resolve()
-        candidates.append(configured_path)
+    """Les scripts enfants tournent avec le meme Python que ce serveur."""
+    configured = str(os.environ.get("IAASUKA_CHILD_PYTHON", "") or "").strip()
+    return configured or sys.executable
 
+class LogBuffer:
+    """Tampon de logs borne avec un compteur qui ne fait qu'augmenter.
+
+    L'interface demande "les lignes depuis N". Avec un simple deque(maxlen),
+    le total restait bloque au maximum et plus aucune ligne n'etait renvoyee
+    une fois le tampon plein.
+    """
+
+    def __init__(self, maxlen):
+        self._lines = deque(maxlen=maxlen)
+        self._total = 0
+        self._lock = threading.Lock()
+
+    def append(self, line):
+        with self._lock:
+            self._lines.append(line)
+            self._total += 1
+
+    @property
+    def total(self):
+        return self._total
+
+    def since(self, since):
+        with self._lock:
+            first = self._total - len(self._lines)
+            start = max(0, int(since) - first)
+            if since > self._total:  # le client a un vieux compteur (redemarrage)
+                start = 0
+            return list(self._lines)[start:], self._total
+
+    def tail(self, n):
+        with self._lock:
+            return list(self._lines)[-n:] if n > 0 else []
+
+    def __iter__(self):
+        return iter(self.snapshot())
+
+    def snapshot(self):
+        with self._lock:
+            return list(self._lines)
+
+    def __len__(self):
+        return len(self._lines)
+
+
+def child_env():
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUNBUFFERED"] = "1"
+    return env
+
+
+def popen_python(args, extra_env=None):
+    env = child_env()
+    if extra_env:
+        env.update(extra_env)
+    kwargs = {}
     if os.name == "nt":
-        candidates.extend([
-            BASE_DIR / ".venv" / "Scripts" / "python.exe",
-            BASE_DIR.parent / ".venv" / "Scripts" / "python.exe",
-            BASE_DIR.parent.parent / ".venv" / "Scripts" / "python.exe",
-            BASE_DIR.parent / "iaasuka-env" / "Scripts" / "python.exe",
-            BASE_DIR.parent.parent / "iaasuka-env" / "Scripts" / "python.exe",
-        ])
+        kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+    return subprocess.Popen(
+        [resolve_python_executable(), *args],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, encoding="utf-8", errors="replace", bufsize=1,
+        cwd=str(BASE_DIR), env=env, **kwargs,
+    )
 
-    candidates.extend([
-        BASE_DIR / ".venv" / "bin" / "python",
-        BASE_DIR.parent / ".venv" / "bin" / "python",
-        BASE_DIR.parent.parent / ".venv" / "bin" / "python",
-        BASE_DIR.parent / "iaasuka-env" / "bin" / "python",
-        BASE_DIR.parent.parent / "iaasuka-env" / "bin" / "python",
-        Path(sys.executable),
-    ])
 
-    for candidate in candidates:
+def kill_process_tree(proc):
+    """Termine un processus et ses enfants (sous Windows, terminate() laisse les enfants)."""
+    if proc is None or proc.poll() is not None:
+        return
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                           capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+        else:
+            proc.terminate()
+        proc.wait(timeout=5)
+    except Exception:
         try:
-            c = Path(candidate)
-            if not c.exists():
-                continue
-            if os.name == "nt" and c.suffix.lower() != ".exe":
-                continue
-            return str(c)
+            proc.kill()
         except Exception:
-            continue
+            pass
 
-    return sys.executable
 
 STATE = {
     "training": {
         "running": False, "process": None, "pid": None, "start_time": None,
-        "battles": 0, "wins": 0, "phase": 1, "phase_name": "Random 100%",
+        "battles": 0, "wins": 0, "phase": 1, "phase_name": "Imitation",
         "wr_total": 0.0, "wr_recent": 0.0, "speed": 0, "level": 0,
         "last_result": "", "checkpoint": "", "session_recorded": False,
-        "log_lines": deque(maxlen=500),
+        "log_lines": LogBuffer(500), "target": 0, "stopping": False,
+        "history": [], "evals": [],
     },
     "online": {
         "running": False, "process": None, "battles": 0, "wins": 0,
-        "wr": 0.0, "log_lines": deque(maxlen=200),
+        "wr": 0.0, "log_lines": LogBuffer(200),
         "model_path": None, "model_name": None, "model_wr": None, "model_level": 0,
         "stop_after_battle": False, "current_battle_room": None,
     },
     "eval": {
         "running": False, "process": None, "battles": 0, "wins": 0,
-        "wr": 0.0, "log_lines": deque(maxlen=200),
+        "wr": 0.0, "log_lines": LogBuffer(200),
     }
 }
 
@@ -139,7 +201,7 @@ def normalize_stat_session(session):
 
 def normalize_stats(raw):
     if not isinstance(raw, dict):
-        return dict(EMPTY_STATS)
+        return empty_stats()
     sessions = [s for s in (normalize_stat_session(item) for item in raw.get("sessions", [])) if s]
     total_battles = raw.get("total_battles")
     if total_battles is None:
@@ -173,13 +235,21 @@ def normalize_stats(raw):
         "sessions": sessions[-20:],
     }
 
+def empty_stats():
+    return copy.deepcopy(EMPTY_STATS)
+
+def write_json_atomic(path, data):
+    tmp = Path(str(path) + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
 def load_stats():
     if STATS_FILE.exists():
         try: return normalize_stats(json.loads(STATS_FILE.read_text(encoding='utf-8')))
-        except: pass
-    return dict(EMPTY_STATS)
+        except Exception: pass
+    return empty_stats()
 
-def save_stats(s): STATS_FILE.write_text(json.dumps(normalize_stats(s), indent=2), encoding='utf-8')
+def save_stats(s): write_json_atomic(STATS_FILE, normalize_stats(s))
 
 GLOBAL_STATS = load_stats()
 
@@ -189,8 +259,12 @@ def estimate_bot_level(wr):
 
 def load_bot_stats():
     if BOT_STATS_FILE.exists():
-        try: return json.loads(BOT_STATS_FILE.read_text(encoding='utf-8'))
-        except: pass
+        try:
+            data = json.loads(BOT_STATS_FILE.read_text(encoding='utf-8'))
+            if isinstance(data, dict):
+                data.setdefault("sessions", [])
+                return data
+        except Exception: pass
     return {"sessions": []}
 
 def team_key_for_format(fmt):
@@ -313,7 +387,7 @@ def load_team_store():
     return _new_team_store()
 
 def save_team_store(store):
-    TEAMS_FILE.write_text(json.dumps(store, indent=2, ensure_ascii=False), encoding='utf-8')
+    write_json_atomic(TEAMS_FILE, store)
 
 def export_team_store(store):
     payload = {"formats": {}, "flat": {}}
@@ -411,10 +485,25 @@ def parse_checkpoint_name(name):
     if not m: return {"battles": None, "wr": None}
     return {"battles": int(m.group("battles")), "wr": float(m.group("wr"))}
 
+def read_brain_meta(path):
+    """Infos d'un cerveau v3 (fichier .json a cote du .pt)."""
+    side = Path(str(path) + ".json")
+    if side.exists():
+        try:
+            data = json.loads(side.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else None
+        except Exception:
+            return None
+    return None
+
 def checkpoint_info_from_path(path):
     p = Path(path)
     parsed = parse_checkpoint_name(p.name)
     wr = parsed["wr"]
+    meta = read_brain_meta(p) if p.name.startswith("iaasuka_v3_") else None
+    if meta:
+        wr = meta.get("best_wr") if p.name in V3_BESTS else meta.get("last_eval_wr", meta.get("best_wr"))
+        parsed["battles"] = meta.get("battles")
     return {
         "name": p.name,
         "path": str(p),
@@ -424,12 +513,41 @@ def checkpoint_info_from_path(path):
         "wr": wr,
         "level": estimate_bot_level(wr),
         "level_source": "checkpoint_name" if wr is not None else None,
-        "is_final": "FINAL" in p.name,
+        "is_final": "FINAL" in p.name or p.name in V3_BESTS,
+        "format": (meta or {}).get("format"),
+        "is_v3": p.name.startswith("iaasuka_v3_"),
+        "wr_source": "eval_vs_heuristique" if meta else "nom_du_fichier",
         "is_auto": False,
     }
 
+_CHECKPOINT_CACHE = {"key": None, "value": []}
+_CHECKPOINT_LOCK = threading.Lock()
+
+def _checkpoint_cache_key():
+    try:
+        files = [(p.name, p.stat().st_mtime_ns) for p in MODELS_DIR.glob("*.pt*")]
+    except OSError:
+        files = []
+    stats_mtime = BOT_STATS_FILE.stat().st_mtime_ns if BOT_STATS_FILE.exists() else 0
+    return (len(files), max((m for _, m in files), default=0), hash(frozenset(files)), stats_mtime)
+
 def get_checkpoints():
-    pts = [checkpoint_info_from_path(p) for p in sorted(MODELS_DIR.glob("*.pt"), key=lambda x: x.stat().st_mtime, reverse=True)]
+    """Liste des cerveaux .pt (mise en cache : l'interface la demande toutes les 2 s)."""
+    with _CHECKPOINT_LOCK:
+        key = _checkpoint_cache_key()
+        if _CHECKPOINT_CACHE["key"] != key:
+            _CHECKPOINT_CACHE["value"] = _scan_checkpoints()
+            _CHECKPOINT_CACHE["key"] = key
+        return copy.deepcopy(_CHECKPOINT_CACHE["value"])
+
+def _scan_checkpoints():
+    paths = []
+    for p in MODELS_DIR.glob("*.pt"):
+        try:
+            paths.append((p.stat().st_mtime, p))
+        except OSError:
+            pass
+    pts = [checkpoint_info_from_path(p) for _, p in sorted(paths, key=lambda x: x[0], reverse=True)]
     latest_session = (load_bot_stats().get("sessions") or [None])[-1]
     named_with_wr = [p for p in pts if p["wr"] is not None]
     global_fallback = named_with_wr[0] if named_with_wr else None
@@ -445,7 +563,10 @@ def get_checkpoints():
             p["battles"] = fallback["battles"]
             p["level"] = estimate_bot_level(p["wr"])
             p["level_source"] = "family_checkpoint" if family_fallback else "latest_checkpoint"
-    auto_pick = next((p for p in pts if p["is_final"]), None) or (pts[0] if pts else None)
+    # Par defaut : le meilleur cerveau v3, sinon l'ancien FINAL.
+    auto_pick = (next((p for p in pts if p["name"] == V3_BEST), None)
+                 or next((p for p in pts if p["is_final"]), None)
+                 or (pts[0] if pts else None))
     if auto_pick:
         for p in pts: p["is_auto"] = p["path"] == auto_pick["path"]
     return pts
@@ -459,8 +580,9 @@ def resolve_checkpoint(checkpoint="auto", checkpoints=None):
         return {**chosen, "selection": "auto"}
     chosen = next((p for p in pts if checkpoint in {p["path"], p["name"]}), None)
     if chosen: return {**chosen, "selection": "manual"}
+    # Seulement un fichier .pt du dossier models (pas un chemin arbitraire).
     p = Path(checkpoint)
-    if p.exists():
+    if p.suffix == ".pt" and p.exists() and p.resolve().parent == MODELS_DIR.resolve():
         return {**checkpoint_info_from_path(p), "selection": "manual"}
     return None
 
@@ -480,12 +602,16 @@ def current_brain_info(checkpoints=None):
     if t["running"]:
         checkpoint_name = t.get("checkpoint")
         checkpoint_path = next((c["path"] for c in checkpoints if c["name"] == checkpoint_name), None)
-        wr = round(t["wr_total"] or t["wr_recent"], 1)
+        # Le niveau affiche est celui de l'evaluation (vs heuristique), pas le taux de la
+        # session d'entrainement, qui melange des adversaires faibles et gonfle le chiffre.
+        evals = t.get("evals") or []
+        wr = evals[-1][1] if evals else None
+        level = t.get("level") or (estimate_bot_level(wr) if wr is not None else 0)
         return {
             "name": checkpoint_name or "Cerveau en entrainement",
             "path": checkpoint_path,
             "wr": wr,
-            "level": estimate_bot_level(wr),
+            "level": level,
             "source": "training",
             "selection": "training",
         }
@@ -508,7 +634,17 @@ def parse_train_line(line):
                     try: t["speed"] = int(float(p.strip().replace("c/h","").strip()))
                     except: pass
             t["wins"]  = round(t["battles"] * t["wr_total"] / 100)
-            t["level"] = compute_level(t["phase"], t["wr_recent"], t["battles"])
+            total = re.match(r"\[\s*\d+\s*/\s*(\d+)\]", line)
+            if total: t["target"] = int(total.group(1))
+            # Courbe de progression : un point tous les 100 combats (taille bornee).
+            hist = t.setdefault("history", [])
+            # WR100 n'a de sens qu'apres 100 combats.
+            if t["battles"] >= 100 and (not hist or t["battles"] - hist[-1][0] >= 100 or t["battles"] < hist[-1][0]):
+                hist.append([t["battles"], t["wr_recent"]])
+                if len(hist) > 2000:
+                    del hist[::2]
+            lvl = re.search(r"Lvl:\s*(\d+)", line)
+            t["level"] = int(lvl.group(1)) if lvl else compute_level(t["phase"], t["wr_recent"], t["battles"])
         except: pass
     if "*** PHASE" in line:
         try:
@@ -518,6 +654,12 @@ def parse_train_line(line):
     if "Checkpoint ->" in line:
         try: t["checkpoint"] = line.split("Checkpoint ->", 1)[1].split("|", 1)[0].strip()
         except: pass
+        ev = re.search(r"Eval vs Heuristique:\s*([\d.]+)%", line)
+        if ev:
+            # best et latest sont ecrits apres la meme evaluation : un seul point par evaluation.
+            evals = t.setdefault("evals", [])
+            if not evals or evals[-1][0] != t["battles"]:
+                evals.append([t["battles"], float(ev.group(1))])
     if line.startswith("Cerveau charge :"):
         try: t["checkpoint"] = line.split(":", 1)[1].strip()
         except: pass
@@ -589,7 +731,10 @@ def stream_train(proc):
     for line in iter(proc.stdout.readline, ""):
         if not line: break
         parse_train_line(line)
+    proc.wait()
     STATE["training"]["running"] = False
+    STATE["training"]["process"] = None
+    STATE["training"]["stopping"] = False
     record_session()
 
 # ══ TRAINING ══════════════════════════════════════════════════
@@ -600,18 +745,28 @@ def train_start():
     t = STATE["training"]
     if t["running"]: return jsonify({"error": "Deja en cours"}), 400
     data = request.json or {}
-    t.update({"running": True, "battles": 0, "wins": 0, "wr_total": 0.0, "wr_recent": 0.0,
-               "phase": 1, "phase_name": "Random 100%", "speed": 0, "level": 0,
-               "last_result": "", "checkpoint": "", "session_recorded": False,
-               "log_lines": deque(maxlen=500), "start_time": time.time()})
-    python = resolve_python_executable()
-    cmd = [python, str(BASE_DIR/"train_local.py"),
-           "--battles",    str(data.get("battles", 50000)),
-           "--checkpoint", str(data.get("checkpoint", 500)),
-           "--format",     data.get("format", "gen9randombattle")]
+    if STATE["online"]["running"]: return jsonify({"error": "Une session online est en cours"}), 400
     try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                 text=True, bufsize=1, cwd=str(BASE_DIR))
+        n_battles = max(1, int(data.get("battles", 50000)))
+        # v3 : "checkpoint" = evaluation tous les N combats (une evaluation coute 200 combats).
+        ckpt_every = max(2500, int(data.get("checkpoint", 5000)))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Parametres invalides"}), 400
+    fmt = str(data.get("format", "gen9randombattle") or "gen9randombattle").strip()
+    if not re.fullmatch(r"[a-z0-9]+", fmt):
+        return jsonify({"error": "Format invalide"}), 400
+    t.update({"running": True, "battles": 0, "wins": 0, "wr_total": 0.0, "wr_recent": 0.0,
+               "phase": 1, "phase_name": "Imitation", "speed": 0, "level": 0,
+               "last_result": "", "checkpoint": "", "session_recorded": False,
+               "log_lines": LogBuffer(500), "start_time": time.time(),
+               "target": n_battles, "stopping": False, "history": [], "evals": []})
+    try: STOP_TRAINING_FILE.unlink()
+    except OSError: pass
+    try:
+        proc = popen_python([str(BASE_DIR/"train_v3.py"),
+                             "--battles", str(n_battles),
+                             "--checkpoint", str(ckpt_every),
+                             "--format", fmt])
         t["process"] = proc; t["pid"] = proc.pid
         threading.Thread(target=stream_train, args=(proc,), daemon=True).start()
         return jsonify({"ok": True, "pid": proc.pid})
@@ -623,12 +778,23 @@ def train_start():
 def train_stop():
     t = STATE["training"]
     if not t["running"]: return jsonify({"error": "Pas en cours"}), 400
-    try:
-        t["process"].send_signal(signal.SIGINT); time.sleep(2)
-        if t["process"].poll() is None: t["process"].terminate()
-        record_session(); t["running"] = False
-        return jsonify({"ok": True})
-    except Exception as e: return jsonify({"error": str(e)}), 500
+    proc = t.get("process")
+    # Arret propre : le script termine le combat en cours, sauvegarde le
+    # cerveau FINAL puis s'arrete. (SIGINT n'existe pas pour Popen sous Windows.)
+    try: STOP_TRAINING_FILE.write_text("stop", encoding="utf-8")
+    except OSError: pass
+    t["stopping"] = True
+
+    def _force_stop_later():
+        deadline = time.time() + 45
+        while proc is not None and proc.poll() is None and time.time() < deadline:
+            time.sleep(0.5)
+        kill_process_tree(proc)
+        try: STOP_TRAINING_FILE.unlink()
+        except OSError: pass
+
+    threading.Thread(target=_force_stop_later, daemon=True).start()
+    return jsonify({"ok": True, "stopping": True})
 
 @app.route("/api/train/status")
 def train_status():
@@ -638,12 +804,18 @@ def train_status():
                     "phase_name": t["phase_name"], "speed": t["speed"], "level": t["level"],
                     "elapsed": int(time.time()-t["start_time"]) if t["start_time"] else 0})
 
+@app.route("/api/train/history")
+def train_history():
+    t = STATE["training"]
+    return jsonify({"points": t.get("history", []), "evals": t.get("evals", []),
+                    "target": t.get("target", 0), "running": t["running"]})
+
 @app.route("/api/train/logs")
 @app.route("/api/logs")
 def train_logs():
-    since = int(request.args.get("since", 0))
-    lines = list(STATE["training"]["log_lines"])
-    return jsonify({"lines": lines[since:], "total": len(lines)})
+    since = request.args.get("since", 0, type=int) or 0
+    lines, total = STATE["training"]["log_lines"].since(since)
+    return jsonify({"lines": lines, "total": total})
 
 # ══ ONLINE ════════════════════════════════════════════════════
 
@@ -657,6 +829,10 @@ def online_start():
     fmt            = str(data.get("format", "gen9randombattle") or "gen9randombattle")
     team           = str(data.get("team", "") or "").strip()
     intro_message  = str(data.get("intro_message", "") or "").strip()
+    mode           = "duel" if str(data.get("mode", "ladder")) == "duel" else "ladder"
+    opponent       = str(data.get("opponent", "") or "").strip()
+    if mode == "duel" and not re.fullmatch(r"[A-Za-z0-9 _.\-]{1,18}", opponent):
+        return jsonify({"error": "Pseudo adverse invalide pour le duel"}), 400
     try:
         n_battles = max(1, int(data.get("n_battles", 10)))
     except (TypeError, ValueError):
@@ -675,178 +851,30 @@ def online_start():
                 upsert_team(store, saved_team_key, team, team_id="default", name=f"Preset {saved_team_key.upper()}", set_default=True)
                 save_team_store(store)
     checkpoint = data.get("checkpoint", "auto")
+    if (checkpoint in ("auto", "", None)) and "bss" in fmt and (MODELS_DIR / V3_BSS_BEST).exists():
+        checkpoint = V3_BSS_BEST  # cerveau specialise BSS
     model = resolve_checkpoint(checkpoint, get_checkpoints())
     if not model: return jsonify({"error": "Aucun modele .pt disponible"}), 400
-    model_path = model["path"]
-    python = resolve_python_executable()
-    script = f"""
-import asyncio, json, sys, time, torch
-from pathlib import Path
-import requests
-sys.path.insert(0, {str(BASE_DIR)!r})
-from train_local import RLPlayer, PolicyNet, OBS_SIZE, update_policy
-from poke_env.ps_client.account_configuration import AccountConfiguration
-from poke_env.ps_client.ps_client import PSClient
-from poke_env.ps_client.server_configuration import ServerConfiguration
-policy = PolicyNet({50}, 10, [256, 256, 128])
-MODEL_PATH = Path({str(model_path)!r})
-BASE_USERNAME = {username!r}
-PASSWORD = {password!r}
-FORMAT = {fmt!r}
-TEAM = {team!r} or None
-INTRO_MESSAGE = {intro_message!r}
-N_BATTLES = {n_battles}
-ONLINE_LR = 5e-5
-ONLINE_RUN_ID = int(time.time())
-ONLINE_FINAL_PATH = MODEL_PATH.parent / "iaasuka_online_FINAL.pt"
-policy.load_state_dict(torch.load(MODEL_PATH, map_location='cpu'))
-policy.eval()
-optimizer = torch.optim.Adam(policy.parameters(), lr=ONLINE_LR)
-server_cfg = ServerConfiguration('wss://sim3.psim.us/showdown/websocket', 'https://play.pokemonshowdown.com/action.php?')
-account_cfg = AccountConfiguration(BASE_USERNAME, PASSWORD) if PASSWORD else AccountConfiguration.generate(BASE_USERNAME, rand=True)
-
-def save_online_brain(total, wr):
-    ckpt = MODEL_PATH.parent / f"iaasuka_online_{{ONLINE_RUN_ID}}_{{total}}combats_{{wr:.1f}}wr.pt"
-    torch.save(policy.state_dict(), ckpt)
-    torch.save(policy.state_dict(), ONLINE_FINAL_PATH)
-    return ckpt
-
-async def patched_log_in(self, split_message):
-    if self.account_configuration.password:
-        challstr = split_message[2] + "|" + split_message[3]
-        try:
-            response = requests.post(
-                "https://play.pokemonshowdown.com/api/login",
-                data={{
-                    "name": self.account_configuration.username,
-                    "pass": self.account_configuration.password,
-                    "challstr": challstr,
-                }},
-                timeout=20,
-            )
-            response.raise_for_status()
-        except requests.RequestException as exc:
-            raise RuntimeError(f"Impossible de contacter le login Showdown: {{exc}}") from exc
-        self.logger.info("Sending authentication request")
-        raw = response.text[1:] if response.text.startswith("]") else response.text
-        try:
-            payload = json.loads(raw)
-        except json.JSONDecodeError as exc:
-            snippet = response.text[:240].replace("\\n", " ")
-            raise RuntimeError(f"Reponse login Showdown invalide: {{snippet}}") from exc
-        assertion = payload.get("assertion")
-        if not assertion:
-            message = payload.get("message") or payload.get("actionerror") or payload.get("error") or response.text[:240]
-            print(f"Erreur d'authentification Showdown: {{message}}", flush=True)
-            raise RuntimeError(message)
-    else:
-        self.logger.info("Bypassing authentication request")
-        assertion = ""
-    await self.send_message(f"/trn {{self.username}},0,{{assertion}}")
-    await self.change_avatar(self._avatar)
-
-PSClient.log_in = patched_log_in
-
-async def play():
-    player = RLPlayer(
-        policy=policy,
-        battle_format=FORMAT,
-        server_configuration=server_cfg,
-        account_configuration=account_cfg,
-        log_level=20,
-        team=TEAM,
-        intro_message=INTRO_MESSAGE if INTRO_MESSAGE else None,
-    )
-    print(f'Connecte en tant que {{player.username}}', flush=True)
-    print(f'Format: {{FORMAT}} | Cerveau: {{MODEL_PATH.name}}', flush=True)
-    if TEAM:
-        print('Equipe perso chargee', flush=True)
-    print(f'Apprentissage online actif | lr={{ONLINE_LR}}', flush=True)
-    print('En attente de matchs...', flush=True)
-
-    # ── Moniteur de room en arriere-plan pour toute la session ──────────────
-    _current_room  = None
-    _monitor_stop  = False
-
-    async def _room_monitor():
-        nonlocal _current_room, _monitor_stop
-        while not _monitor_stop:
-            await asyncio.sleep(0.4)
-            try:
-                # Snapshot pour eviter les erreurs si le dict change pendant l'iteration.
-                battle_items = list(player.battles.items())
-                # Prendre la battle active (non finie) la plus recente.
-                # Plus robuste que "new key", car certaines situations rapides
-                # peuvent rater la fenetre de detection.
-                active_rooms = [rid for rid, b in battle_items if not getattr(b, "finished", False)]
-                active_room = active_rooms[-1] if active_rooms else None
-                if active_room and active_room != _current_room:
-                    _current_room = active_room
-                    print(f'ROOM: {{active_room}}', flush=True)
-                if _current_room and not active_room:
-                    print('ROOM_END', flush=True)
-                    _current_room = None
-            except Exception:
-                pass
-
-    _monitor_task = asyncio.create_task(_room_monitor())
-
+    runner_cfg = {
+        "username": username,
+        "format": fmt,
+        "team": team,
+        "intro_message": intro_message,
+        "n_battles": n_battles,
+        "model_path": model["path"],
+        "backend_url": BACKEND_URL,
+        "learn": bool(data.get("learn_online", True)),
+        "mode": mode,
+        "opponent": opponent,
+    }
     try:
-        for i in range(N_BATTLES):
-            player.reset_trajectory()
-            print(f'Recherche match {{i+1}}/{{N_BATTLES}}...', flush=True)
-            _prev_finished = player.n_finished_battles
-            _prev_won      = player.n_won_battles
-            await player.ladder(1)
-            await asyncio.sleep(0.5)
-            total = player.n_finished_battles
-            won   = player.n_won_battles
-            # Fallback: si n_finished_battles n'a pas bouge (cas forfeit)
-            if total == _prev_finished:
-                _all_b = list(player.battles.values())
-                _fin   = [b for b in _all_b if b.finished]
-                total  = len(_fin)
-                won    = len([b for b in _fin if b.won is True])
-            wr = round(won/total*100,1) if total else 0
-            if total <= _prev_finished:
-                print('Aucun combat termine, apprentissage online ignore', flush=True)
-                continue
-            _last_battles = list(player.battles.values())
-            result = 'WIN' if _last_battles and _last_battles[-1].finished and _last_battles[-1].won else 'LOSE'
-            _is_ff  = len(player.trajectory) == 0
-            _ff_tag = ''
-            if _is_ff:
-                _ff_tag = ' | FF: BOT' if result == 'LOSE' else ' | FF: OPP'
-            print(f'Combat {{total}}: {{result}} | WR: {{wr}}% | WINS: {{won}}{{_ff_tag}}', flush=True)
-            policy.train()
-            loss = update_policy(policy, optimizer, player.trajectory)
-            policy.eval()
-            ckpt = save_online_brain(total, wr)
-            print(f'Apprentissage online: loss={{loss:.4f}}', flush=True)
-            print(f'Online checkpoint -> {{ckpt.name}} | Alias: {{ONLINE_FINAL_PATH.name}} | Niveau: {{round(wr)}}/100', flush=True)
-            try:
-                stop_flag = requests.get('http://localhost:50562/api/online/should_stop', timeout=2).json().get('stop')
-                if stop_flag:
-                    print("Arret demande par l'utilisateur", flush=True)
-                    break
-            except:
-                pass
-    finally:
-        _monitor_stop = True
-        _monitor_task.cancel()
-        try: await _monitor_task
-        except asyncio.CancelledError: pass
-
-    print(f'Session terminee ! {{won}}W/{{total-won}}L ({{round(won/total*100,1) if total else 0}}%)', flush=True)
-
-asyncio.run(play())
-"""
-    sp = BASE_DIR / "_online_runner.py"; sp.write_text(script, encoding='utf-8')
-    try:
-        proc = subprocess.Popen([python, str(sp)], stdout=subprocess.PIPE,
-                                  stderr=subprocess.STDOUT, text=True, bufsize=1)
+        # Le mot de passe passe par l'environnement du processus : jamais ecrit sur disque.
+        proc = popen_python([str(BASE_DIR / "online_runner.py")], extra_env={
+            "IAASUKA_ONLINE_CONFIG": json.dumps(runner_cfg),
+            "IAASUKA_SHOWDOWN_PASSWORD": password,
+        })
         o.update({"running": True, "process": proc, "battles": 0, "wins": 0, "wr": 0.0,
-              "log_lines": deque(maxlen=200), "model_path": model["path"],
+              "log_lines": LogBuffer(200), "model_path": model["path"],
               "model_name": model["name"], "model_wr": model.get("wr"),
               "model_level": model.get("level", 0), "bot_ff": 0, "opponent_ff": 0,
               "stop_after_battle": False, "current_battle_room": None})
@@ -879,7 +907,7 @@ asyncio.run(play())
                 else:
                     sessions.append(entry)
                 bot_stats["sessions"] = sessions[-50:]
-                BOT_STATS_FILE.write_text(json.dumps(bot_stats, indent=2, ensure_ascii=False), encoding="utf-8")
+                write_json_atomic(BOT_STATS_FILE, bot_stats)
             except Exception:
                 pass
 
@@ -920,9 +948,12 @@ asyncio.run(play())
                         o["model_wr"] = parsed.get("wr")
                         o["model_level"] = level
                     except: pass
+            proc.wait()
             _save_online_session_stats()
-            o["running"] = False
-            o["current_battle_room"] = None
+            if o.get("process") is proc:
+                o["running"] = False
+                o["process"] = None
+                o["current_battle_room"] = None
         threading.Thread(target=stream, daemon=True).start()
         return jsonify({"ok": True, "model": model["name"], "level": model.get("level", 0),
                         "wr": model.get("wr"), "saved_team_key": saved_team_key})
@@ -932,23 +963,23 @@ asyncio.run(play())
 @app.route("/api/online/logs")
 def online_logs():
     o = STATE["online"]
-    since = int(request.args.get("since", 0))
-    lines = list(o.get("log_lines", []))
-    return jsonify({"lines": lines[since:], "total": len(lines), "running": o["running"]})
+    since = request.args.get("since", 0, type=int) or 0
+    lines, total = o["log_lines"].since(since)
+    return jsonify({"lines": lines, "total": total, "running": o["running"]})
 
 @app.route("/api/eval/logs")
 def eval_logs():
     e = STATE["eval"]
-    since = int(request.args.get("since", 0))
-    lines = list(e.get("log_lines", []))
-    return jsonify({"lines": lines[since:], "total": len(lines), "running": e["running"]})
+    since = request.args.get("since", 0, type=int) or 0
+    lines, total = e["log_lines"].since(since)
+    return jsonify({"lines": lines, "total": total, "running": e["running"]})
 
 @app.route("/api/stop_online", methods=["POST"])
 def online_stop():
     o = STATE["online"]
-    if o["process"]:
-        try: o["process"].terminate()
-        except: pass
+    proc = o["process"]
+    o["process"] = None
+    kill_process_tree(proc)
     o["running"] = False
     o["process"] = None
     o["model_path"] = None
@@ -980,12 +1011,11 @@ def online_current_battle():
 @app.route("/api/online/current-battle/debug")
 def online_current_battle_debug():
     o = STATE["online"]
-    logs = list(o.get("log_lines", []))
     return jsonify({
         "running": o.get("running", False),
         "current_battle_room": o.get("current_battle_room"),
         "stop_after_battle": o.get("stop_after_battle", False),
-        "last_logs": logs[-20:],
+        "last_logs": o["log_lines"].tail(20),
     })
 
 @app.route("/api/online/should_stop")
@@ -997,7 +1027,7 @@ def online_should_stop():
 def online_status():
     o = STATE["online"]
     return jsonify({"running": o["running"], "battles": o["battles"],
-                    "wins": o["wins"], "wr": o["wr"], "logs": list(o["log_lines"])[-20:]})
+                    "wins": o["wins"], "wr": o["wr"], "logs": o["log_lines"].tail(20)})
 
 # ══ STATS ═════════════════════════════════════════════════════
 
@@ -1071,15 +1101,18 @@ def get_stats():
 @app.route("/favicon.ico")
 def maraiste_icon():
     from flask import send_file
-
-    return send_file(BASE_DIR / "maraiste.png", mimetype="image/png")
+    if not ICON_FILE.exists():
+        return ("", 404)
+    return send_file(ICON_FILE, mimetype="image/png")
 
 @app.route("/api/stats/reset", methods=["POST"])
 @app.route("/api/reset_stats", methods=["POST"])
 def reset_stats():
     global GLOBAL_STATS
-    GLOBAL_STATS = dict(EMPTY_STATS)
+    GLOBAL_STATS = empty_stats()
     save_stats(GLOBAL_STATS)
+    # L'onglet Stats affiche aussi les sessions en ligne : on les vide avec le reste.
+    write_json_atomic(BOT_STATS_FILE, {"sessions": []})
     return jsonify({"ok": True})
 
 @app.route("/api/checkpoints")
@@ -1155,6 +1188,11 @@ def status():
         "training_running": t["running"], "online_running": o["running"],
         "training": t["running"], "online": o["running"],
         "online_stop_after_battle": o.get("stop_after_battle", False),
+        "training_stopping": t.get("stopping", False), "target": t.get("target", 0),
+        "elapsed": int(time.time() - t["start_time"]) if t["running"] and t["start_time"] else 0,
+        "last_eval": (t.get("evals") or [[0, None]])[-1][1],
+        "online_battles": o["battles"], "online_wins": o["wins"], "online_wr": o["wr"],
+        "online_room": o.get("current_battle_room"),
         "level": display_brain.get("level", 0), "phase": t["phase"], "phase_name": t["phase_name"],
         "battles": t["battles"], "wr_total": t["wr_total"], "wr100": t["wr_recent"], "speed": t["speed"],
         "last_result": t.get("last_result"), "checkpoint": t.get("checkpoint"),
@@ -1163,9 +1201,51 @@ def status():
 
 @app.route("/")
 def index():
-    return (BASE_DIR / "index.html").read_text(encoding="utf-8")
+    return jsonify({"ok": True, "app": "IAASUKA backend", "ui": "http://127.0.0.1:5177"})
+
+def shutdown_children():
+    kill_process_tree(STATE["training"].get("process"))
+    kill_process_tree(STATE["online"].get("process"))
+
+def _parent_alive(pid):
+    if os.name == "nt":
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        handle = k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        ok = k32.GetExitCodeProcess(handle, ctypes.byref(code))
+        k32.CloseHandle(handle)
+        return bool(ok) and code.value == 259  # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+def watch_parent():
+    """Si l'application qui nous a lance disparait, on s'arrete (avec nos enfants)."""
+    try:
+        pid = int(os.environ.get("IAASUKA_PARENT_PID", "0"))
+    except ValueError:
+        return
+    if pid <= 0:
+        return
+
+    def loop():
+        while True:
+            time.sleep(2)
+            if not _parent_alive(pid):
+                shutdown_children()
+                os._exit(0)
+
+    threading.Thread(target=loop, daemon=True).start()
 
 if __name__ == "__main__":
-    print("IAASUKA MONSTER API - http://0.0.0.0:50562")
-    app.run(host="0.0.0.0", port=50562, debug=False, use_reloader=False)
+    import atexit
+    watch_parent()
+    atexit.register(shutdown_children)
+    print(f"IAASUKA MONSTER API - http://{HOST}:{PORT}", flush=True)
+    app.run(host=HOST, port=PORT, debug=False, use_reloader=False, threaded=True)
  
